@@ -217,3 +217,89 @@ a:hover .photo > div,
     transition: none !important;
   }
 }
+.filters {
+  scroll-margin-top: min(12vh, 92px);
+  --accent: var(--action, var(--green));
+  --outline: color-mix(in srgb, var(--accent) 18%, white);
+  min-width: 0;
+}
+.filters .chips {
+  align-items: center;
+}
+.filters .chips button {
+  padding: 9px 14px;
+  min-height: 41px;
+}
+.filters .chips svg,
+.choices svg {
+  width: 16px;
+  height: 16px;
+}
+.filters [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.filters button[aria-expanded="true"] {
+  box-shadow: 0 0 0 1px var(--accent);
+  border-color: var(--accent);
+}
+.filters .chosen,
+.choices button[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+.filters .clear {
+  border: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#filter-options {
+  border-top: 1px solid var(--outline);
+  padding-top: 14px;
+  margin-top: 14px;
+}
+#filter-options .row button {
+  height: 30px;
+  width: 30px;
+}
+#filter-options small {
+  font-weight: 500;
+  opacity: 0.72;
+}
+#filter-options strong small {
+  margin-left: 7px;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.choices button {
+  padding: 8px 13px;
+  border: 1px solid var(--outline);
+  border-radius: 9px;
+  font-weight: 550;
+  font-size: 14px;
+}
+.choices button:hover {
+  border-color: var(--accent);
+}
+.choices small {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 680px) {
+  .filters .chips button,
+  .choices button {
+    padding: 7px 10px;
+    font-size: 13px;
+    min-height: 38px;
+    gap: 5px;
+  }
+  .filters .chips,
+  .choices {
+    gap: 6px;
+  }
+}

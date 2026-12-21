@@ -38,20 +38,28 @@ function speech(words) {
 const scenarios = {
   gifts: [
     [
-      "Find a gift for a gardener under fifty pounds, with delivery tomorrow. Please point to the best one.",
-      'website-voice-guide[data-target*="watering can" i]',
+      "I need a birthday present for someone who loves tea. Keep it under fifty pounds, and I need it tomorrow.",
+      '.filters:has(.chosen:text-is("Tea")):has(.chosen:text-is("Birthday")):has(.chosen:text-is("Under £50")):has(.chosen:text-is("Arrives tomorrow"))',
     ],
     [
-      "Please add the watering can to my basket and open the basket.",
+      "Actually let's keep it under twenty pounds. Keep everything else the same.",
+      '.filters:has(.chosen:text-is("Tea")):has(.chosen:text-is("Birthday")):has(.chosen:text-is("Under £20")):has(.chosen:text-is("Arrives tomorrow"))',
+    ],
+    [
+      "Please add the stripe mug to my basket and open the basket.",
       ".basket .item",
     ],
   ],
   cars: [
     [
-      "Filter the cars to show seven seats and under twenty thousand pounds.",
-      '.results h2:text-is("2 cars found")',
+      "I'm after an automatic car in Manchester. My budget is under fifteen thousand pounds.",
+      '.filters:has(.chosen:text-is("Manchester")):has(.chosen:text-is("Automatic")):has(.chosen:text-is("Under £15,000"))',
     ],
-    ["Add the blue Tourer to my shortlist.", ".heart[aria-pressed=true]"],
+    [
+      "Make it a manual instead, same city and budget.",
+      '.filters:has(.chosen:text-is("Manchester")):has(.chosen:text-is("Manual")):has(.chosen:text-is("Under £15,000"))',
+    ],
+    ["Add that hatchback to my shortlist.", ".heart[aria-pressed=true]"],
   ],
   rooms: [
     [
@@ -125,6 +133,10 @@ try {
         };
         return dest.stream;
       };
+      document.addEventListener("click", (e) => {
+        const el = e.target.closest("[data-voice-filter],[data-voice-choice]");
+        if (el) console.log("guide: clicked", el.getAttribute("aria-label"));
+      });
     });
     try {
       console.log("Testing", site);
@@ -149,8 +161,29 @@ try {
           .first()
           .waitFor({
             state: selector.startsWith("website") ? "attached" : "visible",
-            timeout: 37000,
+            timeout: 48000,
           });
+        if (selector.startsWith(".filters")) {
+          const names = await page
+            .locator("[data-voice-match]")
+            .evaluateAll((els) => els.map((el) => el.dataset.voiceMatch));
+          assert.ok(names.length);
+          await page.waitForFunction(
+            (names) => {
+              const pointed = document.querySelector("website-voice-guide")
+                .dataset.target;
+              return names.some((name) => pointed?.includes(name));
+            },
+            names,
+            { timeout: 18000 },
+          );
+          console.log(
+            "Guide pointed at",
+            await page
+              .locator("website-voice-guide")
+              .getAttribute("data-target"),
+          );
+        }
         await page.waitForTimeout(4000);
         for (
           let j = 0;

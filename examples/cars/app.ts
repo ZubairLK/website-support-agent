@@ -10,6 +10,7 @@ import {
   save,
   escape,
 } from "../common";
+import { filters, thresholds, values } from "../filters";
 const cars = [
   {
     name: "Tourer XL",
@@ -95,34 +96,161 @@ const cars = [
     colour: "Burgundy",
     boot: 410,
   },
+  {
+    name: "City Volt",
+    body: "Hatchback",
+    year: 2023,
+    price: 13900,
+    miles: 14300,
+    seats: 5,
+    isofix: 2,
+    fuel: "Electric",
+    gear: "Automatic",
+    town: "Manchester",
+    colour: "Ice blue",
+    boot: 350,
+  },
+  {
+    name: "Regent Lux",
+    body: "Saloon",
+    year: 2022,
+    price: 21900,
+    miles: 26200,
+    seats: 5,
+    isofix: 2,
+    fuel: "Hybrid",
+    gear: "Automatic",
+    town: "Leeds",
+    colour: "Black",
+    boot: 480,
+  },
+  {
+    name: "Shuttle LWB",
+    body: "MPV",
+    year: 2023,
+    price: 23950,
+    miles: 33700,
+    seats: 8,
+    isofix: 4,
+    fuel: "Diesel",
+    gear: "Manual",
+    town: "Liverpool",
+    colour: "White",
+    boot: 665,
+  },
+  {
+    name: "Coast Roadster",
+    body: "Convertible",
+    year: 2020,
+    price: 12800,
+    miles: 52600,
+    seats: 2,
+    isofix: 0,
+    fuel: "Petrol",
+    gear: "Manual",
+    town: "Sheffield",
+    colour: "Red",
+    boot: 145,
+  },
+  {
+    name: "Summit EV",
+    body: "SUV",
+    year: 2025,
+    price: 29750,
+    miles: 8400,
+    seats: 5,
+    isofix: 2,
+    fuel: "Electric",
+    gear: "Automatic",
+    town: "York",
+    colour: "Graphite grey",
+    boot: 565,
+  },
+  {
+    name: "Estate Touring",
+    body: "Estate",
+    year: 2024,
+    price: 19300,
+    miles: 22300,
+    seats: 5,
+    isofix: 3,
+    fuel: "Hybrid",
+    gear: "Automatic",
+    town: "Liverpool",
+    colour: "Cobalt blue",
+    boot: 595,
+  },
 ];
 const key = "cars:shortlist";
-let saved = read(key);
-const filters = [
-  {
-    name: "Under £20,000",
-    accept: (car: (typeof cars)[number]) => car.price < 20000,
-  },
-  { name: "7 seats", accept: (car: (typeof cars)[number]) => car.seats >= 7 },
-  {
-    name: "3 ISOFIX positions",
-    accept: (car: (typeof cars)[number]) => car.isofix >= 3,
-  },
-  {
-    name: "Under 30,000 miles",
-    accept: (car: (typeof cars)[number]) => car.miles < 30000,
-  },
-  {
-    name: "Automatic",
-    accept: (car: (typeof cars)[number]) => car.gear === "Automatic",
-  },
-  {
-    name: "Hybrid",
-    accept: (car: (typeof cars)[number]) => car.fuel === "Hybrid",
-  },
-];
-const selected = new Set<number>();
-let cheapest = false;
+let saved = read(key, cars.length);
+const search = filters(
+  cars,
+  [
+    thresholds(
+      "Min price",
+      [10000, 15000, 20000, 25000],
+      (n) => "From " + price(n),
+      (c, n) => c.price >= n,
+    ),
+    thresholds(
+      "Max price",
+      [10000, 12000, 15000, 18000, 20000, 22000, 25000, 30000],
+      (n) => "Under " + price(n),
+      (c, n) => c.price < n,
+    ),
+    values("Body type", cars, (c) => c.body),
+    values("Fuel", cars, (c) => c.fuel),
+    { ...values("Gearbox", cars, (c) => c.gear), multiple: false },
+    thresholds(
+      "Mileage",
+      [10000, 15000, 20000, 25000, 30000, 40000, 50000, 60000],
+      (n) => "Under " + n.toLocaleString("en-GB") + " miles",
+      (c, n) => c.miles < n,
+    ),
+    thresholds(
+      "Year",
+      [2021, 2022, 2023, 2024, 2025],
+      (n) => n + " or newer",
+      (c, n) => c.year >= n,
+    ),
+    values("Location", cars, (c) => c.town),
+    thresholds(
+      "Seats",
+      [2, 4, 5, 6, 7, 8],
+      (n) => n + "+ seats",
+      (c, n) => c.seats >= n,
+    ),
+    thresholds(
+      "ISOFIX",
+      [1, 2, 3, 4],
+      (n) => n + "+ ISOFIX",
+      (c, n) => c.isofix >= n,
+    ),
+    thresholds(
+      "Boot space",
+      [250, 300, 400, 500, 550, 600],
+      (n) => n + "+ litres",
+      (c, n) => c.boot >= n,
+    ),
+    values("Colour", cars, (c) =>
+      c.colour
+        .split(" ")
+        .at(-1)!
+        .replace(/^./, (a) => a.toUpperCase()),
+    ),
+    {
+      name: "Sort",
+      choices: [
+        { label: "Lowest price", order: (a, b) => a.price - b.price },
+        { label: "Highest price", order: (a, b) => b.price - a.price },
+        { label: "Lowest mileage", order: (a, b) => a.miles - b.miles },
+        { label: "Newest first", order: (a, b) => b.year - a.year },
+        { label: "Largest boot", order: (a, b) => b.boot - a.boot },
+      ],
+    },
+  ],
+  render,
+);
 const mileage = (i: number) => cars[i].miles.toLocaleString("en-GB") + " miles";
 function summary(i: number) {
   const car = cars[i];
@@ -138,6 +266,7 @@ function summary(i: number) {
     car.isofix + " ISOFIX",
     car.boot + " L boot",
     car.town,
+    car.colour,
   ].join(" · ");
 }
 function favourite(i: number) {
@@ -165,17 +294,13 @@ function card(i: number) {
   </article>`;
 }
 function results() {
-  const ids = cars
-    .map((_, i) => i)
-    .filter((i) => [...selected].every((f) => filters[f].accept(cars[i])));
-  if (cheapest) ids.sort((a, b) => cars[a].price - cars[b].price);
+  const all = cars.map((_, i) => i);
+  const ids = search.results(all);
   return `<section class="headline"><div class="row wrap"><div><p>Used cars</p><h1>Find your next car.</h1></div>
     <span class="note">Sample listings · UK</span></div></section>
     <section class="wrap">
-      <div class="chips">${filters.map((f, i) => button("filter:" + i, (selected.has(i) ? icon("Check") : "") + f.name, f.name, selected.has(i))).join("")}
-      ${button("clear", "Clear filters", undefined, undefined, "clear")}</div>
-      <div class="row results"><h2>${ids.length} ${ids.length === 1 ? "car" : "cars"} found</h2>
-      ${button("sort", icon("SlidersHorizontal") + (cheapest ? "Lowest price first" : "Sort by price"), undefined, cheapest)}</div>
+      ${search.bar(all)}
+      <div class="row results"><h2 aria-live="polite">${ids.length} ${ids.length === 1 ? "car" : "cars"} found</h2></div>
       <div class="grid">${ids.map(card).join("")}</div>
       ${ids.length ? "" : '<div class="empty">Try removing a filter to see more cars.</div>'}
     </section>`;
@@ -227,7 +352,7 @@ function shortlist() {
     }</section>`;
 }
 function render() {
-  const i = Number(location.hash.match(/^#car-(\d)$/)?.[1]);
+  const i = Number(location.hash.match(/^#car-(\d+)$/)?.[1]);
   const title = cars[i]
     ? summary(i)
     : location.hash === "#shortlist"
@@ -245,17 +370,12 @@ site("cars", render, (name, i) => {
     saved = saved.includes(i) ? saved.filter((n) => n !== i) : [...saved, i];
     save(key, saved);
   }
-  if (name === "filter") {
-    if (selected.has(i)) selected.delete(i);
-    else selected.add(i);
-  }
-  if (name === "clear") selected.clear();
-  if (name === "sort") cheapest = !cheapest;
+  if (search.act(name, i)) return;
   render();
 });
 window.addEventListener("storage", (e) => {
   if (e.key === key) {
-    saved = read(key);
+    saved = read(key, cars.length);
     render();
   }
 });

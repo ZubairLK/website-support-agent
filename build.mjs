@@ -7,7 +7,7 @@ const titles = {
   rooms: "Escape Room Bookings",
 };
 await mkdir("dist/assets", { recursive: true });
-for (const sheet of ["cars", "gifts", "hero"]) {
+for (const sheet of ["cars", "gifts", "cars-extra", "gifts-extra", "hero"]) {
   await sharp("examples/assets/" + sheet + ".png")
     .webp({ quality: 88 })
     .toFile("dist/assets/" + sheet + ".webp");

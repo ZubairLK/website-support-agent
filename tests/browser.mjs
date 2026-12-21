@@ -71,7 +71,8 @@ await ctx.addInitScript(() => {
             call_id,
             event_type: "function_call",
             name,
-            arguments: { target },
+            arguments:
+              name === "apply_filters" ? { choices: target } : { target },
           }),
         });
         return call_id;
@@ -91,11 +92,20 @@ await ctx.addInitScript(() => {
 async function invoke(p, name, target) {
   const id = await p.evaluate(([n, t]) => window.voice(n, t), [name, target]);
   await p.waitForFunction((key) => !!window.outputs[key], id, {
-    timeout: 9500,
+    timeout: 16000,
   });
   return p.evaluate((key) => window.outputs[key], id);
 }
 const button = (p, name) => p.getByRole("button", { name, exact: true });
+const apply = async (p, ...pairs) => {
+  const result = await invoke(
+    p,
+    "apply_filters",
+    pairs.map(([filter, value]) => ({ filter, value })),
+  );
+  assert.ok(result.applied, result.error);
+  return result;
+};
 const launch = async (p) => {
   await button(p, "Ask by voice").click();
   await button(p, "Start talking").click();
@@ -128,6 +138,10 @@ try {
   await ready(p);
   const read = await invoke(p, "inspect_page");
   assert.ok(!JSON.stringify(read).includes("PRIVATE"));
+  assert.ok(
+    (await invoke(p, "apply_filters", [{ filter: "Order", value: "Buy now" }]))
+      .error,
+  );
   assert.ok((await click(p, /Buy now/)).manualOnly);
   assert.equal(await p.evaluate(() => window.pressed), undefined);
   await click(p, /View options/);
@@ -148,9 +162,32 @@ try {
   await p.goto(base);
   await launch(p);
   await ready(p);
+  assert.equal((await invoke(p, "inspect_page")).filters.length, 6);
+  assert.equal(await p.locator("article").count(), 12);
+  await apply(
+    p,
+    ["Interest", "Tea"],
+    ["Interest", "Coffee"],
+    ["Material", "Ceramic"],
+    ["Sort", "Lowest price"],
+  );
+  assert.deepEqual(await p.locator("article h3").allTextContents(), [
+    "Sunday stripe mug",
+    "Blush tea set",
+    "Slow coffee set",
+  ]);
+  await apply(p, ["Interest", "Tea"], ["Occasion", "Wedding"]);
+  assert.deepEqual(await p.locator("article h3").allTextContents(), [
+    "Blush tea set",
+  ]);
+  await p.locator(".product-image").click();
+  await p.locator(".details").waitFor();
+  await p.getByRole("link", { name: "Back to gifts" }).click();
+  await p.locator(".filters").waitFor();
+  assert.equal(await p.locator("article").count(), 1);
+  await button(p, "Clear all filters").click();
   await click(p, /^Garden$/);
-  await click(p, /^Arrives tomorrow$/);
-  await click(p, /^Under £50$/);
+  await apply(p, ["Delivery", "Arrives tomorrow"], ["Budget", "Under £50"]);
   assert.equal(await p.locator("article").count(), 1);
   await click(p, /^Add Sage/);
   await click(p, /^Open basket/);
@@ -162,8 +199,27 @@ try {
   await p.goto(base + "/cars/");
   await launch(p);
   await ready(p);
-  await click(p, /^Under £20/);
-  await click(p, /^7 seats/);
+  assert.equal((await invoke(p, "inspect_page")).filters.length, 13);
+  assert.equal(await p.locator("article").count(), 12);
+  const bad = await invoke(p, "apply_filters", [
+    { filter: "Location", value: "York" },
+    { filter: "Fuel", value: "Unknown" },
+  ]);
+  assert.ok(bad.error);
+  assert.equal(await p.locator(".chosen").count(), 0);
+  await apply(
+    p,
+    ["Fuel", "Electric"],
+    ["Location", "Manchester"],
+    ["Body type", "SUV"],
+  );
+  assert.equal(await p.locator("article").count(), 0);
+  await apply(p, ["Location", "Any"]);
+  assert.deepEqual(await p.locator("article h2").allTextContents(), [
+    "Summit EV",
+  ]);
+  await button(p, "Clear all filters").click();
+  await apply(p, ["Max price", "Under £20,000"], ["Seats", "7+ seats"]);
   assert.equal(await p.locator("article").count(), 2);
   await click(p, /^Shortlist Tourer/);
   await click(p, /^Shortlist Voyager/);

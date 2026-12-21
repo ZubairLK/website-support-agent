@@ -1,7 +1,8 @@
+import type { Choice } from "./filters";
 export type Status = "ready" | "connecting" | "reconnecting" | "live";
 export type Hooks = {
   status: (state: Status, muted: boolean, message?: string) => void;
-  run: (name: string, target?: string) => Promise<object>;
+  run: (name: string, target?: string | Choice[]) => Promise<object>;
   end: (message?: string) => void;
   caption: (text: string) => void;
 };
@@ -118,18 +119,18 @@ export function connect(
                 if ("pointedAt" in result) shown = true;
               })
               .catch(() => {});
-          }, 850);
+          }, 320);
       }
     }
     if (type !== "function_call" || !e.call_id || seen.has(e.call_id)) return;
     seen.add(e.call_id);
     clearTimeout(hint);
     const request = turn;
-    if (e.name === "click" || e.name === "point_at") shown = true;
+    if (["click", "point_at", "apply_filters"].includes(e.name)) shown = true;
     queue = queue
       .then(async () => {
         if (signal.aborted) return;
-        let args = { target: undefined };
+        let args: { target?: string; choices?: Choice[] } = {};
         try {
           args =
             typeof e.arguments === "string"
@@ -139,10 +140,17 @@ export function connect(
         const result =
           request !== turn
             ? { error: "Interrupted. Follow the latest request." }
-            : ["inspect_page", "point_at", "click"].includes(e.name)
-              ? await hooks.run(e.name, args?.target)
+            : ["inspect_page", "point_at", "click", "apply_filters"].includes(
+                  e.name,
+                )
+              ? await hooks.run(
+                  e.name,
+                  e.name === "apply_filters" ? args?.choices : args?.target,
+                )
               : { error: "Unknown tool." };
-        if ("error" in result) shown = false;
+        // A filter click shows the criteria. Keep the spoken-name fallback available
+        // for the recommendation if Gemini does not issue an explicit point_at.
+        if ("error" in result || "applied" in result) shown = false;
         if (!signal.aborted && channel.readyState === "open")
           channel.send(
             JSON.stringify({

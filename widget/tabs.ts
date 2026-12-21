@@ -1,5 +1,6 @@
 import { connect, type Call, type Hooks } from "./live";
 import { pageTools, type Focus } from "./page";
+import type { Choice } from "./filters";
 
 type Packet =
   | { kind: "hello" }
@@ -18,7 +19,7 @@ type Packet =
       tab: string;
       request: string;
       name: string;
-      target?: string;
+      target?: string | Choice[];
     }
   | { kind: "reply"; id: string; request: string; value: object }
   | { kind: "mute"; id: string; value: boolean }
@@ -71,7 +72,10 @@ export function coordinate(
       poll,
     });
   }
-  async function route(name: string, target?: string): Promise<object> {
+  async function route(
+    name: string,
+    target?: string | Choice[],
+  ): Promise<object> {
     if (!call) return { error: "Call ended." };
     const id = call.id,
       recipient = active;
@@ -93,10 +97,13 @@ export function coordinate(
         ? await page.run(name, target)
         : await new Promise<object>((resolve) => {
             const request = crypto.randomUUID();
-            const timer = setTimeout(() => {
-              if (pending?.request === request)
-                pending.resolve({ error: "Tab unavailable." });
-            }, 8000);
+            const timer = setTimeout(
+              () => {
+                if (pending?.request === request)
+                  pending.resolve({ error: "Tab unavailable." });
+              },
+              name === "apply_filters" ? 90000 : 8000,
+            );
             pending = {
               request,
               resolve: (result) => {

@@ -1,3 +1,4 @@
+import { menus, applyFilters, type Choice } from "./filters";
 export type Focus = { element: HTMLElement; label: string; press: boolean };
 const clean = (value?: string | null) =>
   value?.replace(/\s+/g, " ").trim().slice(0, 210) ?? "";
@@ -105,9 +106,12 @@ export function pageTools(
       .slice(0, 110);
   }
   function inspect() {
+    const list = controls();
+    const filters = menus(list).map((c) => c.menu);
     return {
       title: clean(document.title),
-      controls: controls().map(({ element, ...rest }) => ({
+      ...(filters.length ? { filters } : {}),
+      controls: list.map(({ element, ...rest }) => ({
         ...rest,
         inView: inView(element),
       })),
@@ -117,13 +121,22 @@ export function pageTools(
     step?.abort();
     show();
   };
-  async function run(name: string, target?: string) {
+  async function run(
+    name: string,
+    target?: string | Choice[],
+  ): Promise<object> {
     if (name === "interrupt") {
       cancel();
       return { interrupted: true };
     }
     if (!active()) return { error: "Focus the website tab first." };
     if (name === "inspect_page") return inspect();
+    if (name === "apply_filters" && Array.isArray(target)) {
+      const result = await applyFilters(target, controls, (id) =>
+        run("click", id),
+      );
+      return { ...result, ...inspect() };
+    }
     if (
       typeof target !== "string" ||
       !target ||
@@ -186,7 +199,8 @@ export function pageTools(
       await wait(smooth ? 780 : 70);
       if (!valid()) return changed;
       if (!press) return { pointedAt: item.label, manualOnly: !item.canClick };
-      await wait(900);
+      const menu = element.matches("[data-voice-filter],[data-voice-choice]");
+      await wait(menu ? 410 : 900);
       if (!valid() || !allowed(element)) return changed;
       const box = element.getBoundingClientRect();
       const hit = document.elementFromPoint(
@@ -198,7 +212,7 @@ export function pageTools(
           error: "This control is covered. Ask the visitor to reveal it.",
         };
       element.click();
-      await wait(480);
+      await wait(menu ? 240 : 480);
       if (!active() || signal.aborted) return changed;
       return { clicked: item.label, ...inspect() };
     } finally {

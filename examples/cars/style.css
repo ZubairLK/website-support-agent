@@ -57,9 +57,9 @@ h1 {
   font-size: 14px;
   opacity: 0.76;
 }
-.chips {
-  align-items: center;
+.filters {
   background: white;
+  scroll-margin-top: clamp(92px, 9vw, 124px);
   border-radius: 14px;
   padding: 20px;
   box-shadow: 0 2px 12px #0a1e4612;
@@ -70,7 +70,6 @@ h1 {
   padding: 9px 15px;
   border-radius: 24px;
 }
-.chips button[aria-pressed="true"],
 .cta {
   background: var(--action);
   color: #fff;
@@ -83,18 +82,24 @@ h1 {
   border: 0;
   color: var(--action);
 }
+@media (min-width: 1200px) {
+  .filters .chips {
+    display: grid;
+    grid-template-columns: 1fr 1fr 0.94fr 0.95fr 0.97fr 1.26fr 1fr;
+    align-items: stretch;
+  }
+  .filters .chips button {
+    justify-content: space-between;
+    border-radius: 10px;
+    padding: 9px 11px;
+    gap: 4px;
+  }
+}
 .results {
   margin: 32px 0 18px;
 }
 h2 {
   font-size: 24px;
-}
-.results button {
-  font-size: 14px;
-  font-weight: 600;
-}
-.results svg {
-  width: 16px;
 }
 article {
   position: relative;
@@ -108,6 +113,9 @@ article {
 }
 .photo > div {
   background-image: url(/assets/cars.webp);
+}
+.photo.extra > div {
+  background-image: url(/assets/cars-extra.webp);
 }
 .listing {
   display: block;
@@ -229,7 +237,7 @@ dd {
   }
 }
 @media (max-width: 540px) {
-  .chips {
+  .filters {
     padding: 12px;
     gap: 6px;
   }

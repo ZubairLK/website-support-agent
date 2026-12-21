@@ -14,6 +14,8 @@ Open [the gift shop](http://localhost:4321/) in desktop Chrome. Choose **Ask by 
 | [Car finder](http://localhost:4321/cars/) | Filter for seven seats under £20,000. | Shortlist both, then compare them. Which has lower mileage? |
 | [Escape rooms](http://localhost:4321/rooms/) | Show me the rooms in Manchester. There are eight of us. | Open the one that fits, pick a date, select a time and book it. |
 
+Try changing one constraint in the middle of a search. For example, ask for an automatic in Manchester under £15,000, then say “Make it a manual instead.” The guide opens the menus, selects the options and keeps your other choices. You can also use the same controls yourself. Multiple choices in one menu are alternatives. Each additional menu narrows the results. The numbers beside options count matches with the other filters in place.
+
 The catalogues are for demonstration. The shop has a local basket, the cars are fictional listings and the rooms use a public catalogue and sample weekly timetables. No customer database, real orders, reservations, payments or email. The booking flow skips contact details.
 
 ## Put it on a website
@@ -47,6 +49,10 @@ The catalogues are for demonstration. The shop has a local basket, the cars are 
 | `data-voice` | Supplies a short description for an item or fact. Keep it in sync with what is shown. |
 | `data-voice-allow` | Permits a button or ordinary same-origin link. No file downloads, form submissions or arbitrary code from the model. |
 | `data-voice-summary` | A short public summary for another open tab, e.g. a product name and price. Defaults to the title. |
+| `data-voice-filter` | Optional public choices on a permitted menu button. Set `aria-controls` to the menu panel ID and keep `aria-expanded` current. |
+| `data-voice-choice` | Exact option text on a permitted button inside that panel. Use `Any` to clear a filter. |
+
+For menus, the value of `data-voice-filter` is JSON such as `{"name":"Fuel","options":["Petrol","Hybrid","Electric"],"selected":["Petrol"],"multiple":true}`. Keep the selected array in sync with the page and give each group a unique name. The widget uses real clicks on the menu and its visible allowed options. See [the shared example menus](examples/filters.ts).
 
 The model receives up to 110 visible targets. It cannot query a database or see hidden inventory. Add your own site controls for anything that needs an API. Keep irreversible actions, personal information and payments outside this prototype. The server hosting the script must be trusted. Only use it on sites you control.
 

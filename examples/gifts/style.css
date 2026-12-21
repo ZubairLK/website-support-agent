@@ -96,8 +96,34 @@ h1 {
   font-size: 15px;
   font-weight: 500;
 }
+#collection {
+  min-height: calc(100svh - 126px);
+}
 .section-title {
-  padding: 38px 0 21px;
+  padding: 32px 0 21px;
+  align-items: flex-start;
+}
+.section-title h2 {
+  white-space: nowrap;
+}
+.filters {
+  flex: 1;
+  scroll-margin-top: 32px;
+}
+.filters .chips {
+  justify-content: flex-end;
+}
+@media (max-width: 1090px) {
+  .section-title {
+    flex-direction: column;
+  }
+  .filters {
+    width: 100%;
+    scroll-margin-top: 92px;
+  }
+  .filters .chips {
+    justify-content: flex-start;
+  }
 }
 h2 {
   font-size: 36px;
@@ -114,7 +140,6 @@ h2 small {
   padding: 10px 16px;
   border-radius: 40px;
 }
-.chips button[aria-pressed="true"],
 .add:hover,
 .primary {
   background: var(--green);
@@ -132,6 +157,9 @@ h2 small {
 }
 .photo > div {
   background-image: url(/assets/gifts.webp);
+}
+.photo.extra > div {
+  background-image: url(/assets/gifts-extra.webp);
 }
 .info {
   margin: 16px 0 6px;
@@ -225,6 +253,9 @@ h3 {
   header nav {
     gap: 14px;
   }
+  header nav button {
+    font-size: 13px;
+  }
   .brand {
     font-size: 24px;
   }
@@ -245,6 +276,8 @@ h3 {
     gap: 6px;
   }
   header nav {
+    gap: 5px;
+    flex-wrap: wrap;
     order: 3;
     width: 100%;
     justify-content: space-between;

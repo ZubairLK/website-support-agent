@@ -68,7 +68,7 @@ function mount() {
   function show(target?: Focus) {
     cancelAnimationFrame(frame);
     clearTimeout(clear);
-    const from = pointer.hidden
+    const from = !pointer.style.transform
       ? `translate(${innerWidth / 2}px,${innerHeight - 100}px)`
       : pointer.style.transform;
     pointer.hidden = ring.hidden = true;
@@ -124,7 +124,9 @@ function mount() {
       if (press)
         pointer.animate([{ scale: 1 }, { scale: 0.75 }, { scale: 1 }], {
           duration: 300,
-          delay: 1520,
+          delay: element.matches("[data-voice-filter],[data-voice-choice]")
+            ? 1030
+            : 1520,
         });
     }
     clear = window.setTimeout(() => show(), 10000);

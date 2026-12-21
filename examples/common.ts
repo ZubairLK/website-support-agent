@@ -5,6 +5,7 @@ import {
   CarFront,
   KeyRound,
   ChevronLeft,
+  ChevronDown,
   Check,
   Minus,
   Plus,
@@ -32,6 +33,7 @@ const icons = {
   CarFront,
   KeyRound,
   ChevronLeft,
+  ChevronDown,
   Check,
   Minus,
   Plus,
@@ -64,7 +66,7 @@ export const escape = (text: string) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 export function photo(id: number, title: string) {
-  return `<div class="photo" role="img" aria-label="${escape(title)}"><div style="background-position:${(id % 3) * 50}% ${Math.floor(id / 3) * 100}%"></div></div>`;
+  return `<div class="photo${id >= 6 ? " extra" : ""}" role="img" aria-label="${escape(title)}"><div style="background-position:${(id % 3) * 50}% ${Math.floor((id % 6) / 3) * 100}%"></div></div>`;
 }
 export function button(
   action: string,
@@ -78,11 +80,11 @@ export function button(
 export function link(to: string, text: string, label: string, cls = "") {
   return `<a href="#${to}" class="${cls}" data-voice-allow data-voice="${escape(label)}" aria-label="${escape(label)}">${text}</a>`;
 }
-export function read(key: string): number[] {
+export function read(key: string, size: number): number[] {
   try {
     const result = JSON.parse(localStorage.getItem(key) || "[]");
     if (Array.isArray(result))
-      return result.filter((n) => Number.isInteger(n) && n >= 0 && n < 6);
+      return result.filter((n) => Number.isInteger(n) && n >= 0 && n < size);
   } catch {}
   return [];
 }
