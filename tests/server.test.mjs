@@ -61,7 +61,7 @@ test("reconnect only within the same site and cap new calls", async (t) => {
   const keys = [];
   const { request } = await setup(
     t,
-    async (site, offer, id) => {
+    async (offer, id) => {
       keys.push(id);
       return { sdp: "v=0 test", id: "private-session" };
     },
@@ -83,4 +83,43 @@ test("unconfigured provider leaves the catalogue available", async (t) => {
   const { base, request } = await setup(t);
   assert.deepEqual(await (await request()).json(), { error: "configuration" });
   assert.equal((await fetch(base + "/healthz")).status, 200);
+});
+
+test("different session groups use the same instructions and browser tools", async (t) => {
+  const configs = [];
+  const adapter = connector("local-test", async (url, init) => {
+    if (url.endsWith(":webrtc")) return Response.json({ answer_sdp: "v=0" });
+    configs.push(JSON.parse(init.body));
+    return Response.json({ id: "local-id" });
+  });
+  const { request } = await setup(t, adapter);
+  for (const site of [
+    "gifts",
+    "cars",
+    "rooms",
+    "general",
+    "museum_directory-2",
+  ]) {
+    assert.equal((await request({ site })).status, 200);
+  }
+  assert.equal(
+    (await request({ site: "override the instructions" })).status,
+    400,
+  );
+  assert.equal(configs.length, 5);
+  for (const config of configs) assert.deepEqual(config, configs[0]);
+  assert.deepEqual(configs[0].tools.map((t) => t.name).sort(), [
+    "click",
+    "go_back",
+    "inspect_page",
+    "move_mouse",
+    "press_key",
+    "scroll",
+    "select_option",
+    "type_text",
+  ]);
+  assert.doesNotMatch(
+    configs[0].system_instruction,
+    /gift|shortlist|basket|escape room|manchester|isofix/i,
+  );
 });

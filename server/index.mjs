@@ -110,7 +110,8 @@ export function website(
         const { site, sdp, session, resume } = data || {};
         if (
           !format.test(session) ||
-          !["gifts", "cars", "rooms", "general"].includes(site) ||
+          typeof site !== "string" ||
+          !/^[a-zA-Z0-9_-]{1,64}$/.test(site) ||
           typeof sdp !== "string" ||
           !sdp.startsWith("v=0") ||
           typeof resume !== "boolean"
@@ -131,7 +132,7 @@ export function website(
         if (entry.reconnects++ >= 8) throw new Failure("limit", 429);
         entry.busy = true;
         try {
-          const result = await connect(site, sdp, entry.id);
+          const result = await connect(sdp, entry.id);
           entry.id = result.id;
           return json(200, {
             sdp: result.sdp,

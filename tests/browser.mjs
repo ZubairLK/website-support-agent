@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { chromium } from "playwright";
+import { directory } from "./directory.mjs";
 import { website } from "../server/index.mjs";
 import { Failure } from "../server/gemini.mjs";
 
@@ -13,17 +14,37 @@ async function serve(app) {
 }
 const host = createServer((req, res) => {
   res.writeHead(200, { "Content-Type": "text/html" });
-  res.end(`<h1>External website</h1>
+  res.end(
+    directory.replace(
+      "</main></html>",
+      `
+  <h2>External website</h2>
+  <form><input type="password" data-voice-allow aria-label="PRIVATE password" value="PRIVATE">
+  <input type="text" data-voice-allow autocomplete="one-time-code" placeholder="PRIVATE code">
+  <button data-voice-allow id="submit">Submit form</button></form>
+  <input type="text" value="PRIVATE" data-voice-allow aria-label="Public search">
+  <input type="text" data-voice-allow aria-label="PRIVATE disabled" disabled>
+  <button data-voice-allow data-voice-ignore>PRIVATE</button>
+  <a href="https://example.org/" data-voice-allow>Leave page</a>
+  <a data-voice-allow download href="#a">Download</a>
+  <button data-voice-allow hidden>PRIVATE</button>
+  <button data-voice-allow style="opacity:0">PRIVATE</button>
+  <span id="help-text">Open help</span>
+  <button data-voice-allow aria-labelledby="help-text">?</button>
+  <button data-voice-allow aria-disabled="true">Disabled</button>
+  <a data-voice-allow href="#info" id="info">Open info</a>
   <p data-voice-ignore>PRIVATE</p><input value="PRIVATE">
   <button id="unsafe">Buy now</button>
   <button data-voice-allow id="safe">View options</button><script>
   document.body.onclick=e=>{if(e.target.id)window.pressed=e.target.id}
-  </script><script src="${base}/widget.js" defer></script>`);
+  </script><script src="${base}/widget.js" defer></script></main></html>`,
+    ),
+  );
 });
 const external = await serve(host);
 let quota = true,
   calls = 0;
-const server = website({ ALLOWED_ORIGINS: external }, async (_, __, id) => {
+const server = website({ ALLOWED_ORIGINS: external }, async (_, id) => {
   calls++;
   if (quota) throw new Failure("quota", 429);
   return { sdp: "test", id: id ?? crypto.randomUUID() };
@@ -71,8 +92,7 @@ await ctx.addInitScript(() => {
             call_id,
             event_type: "function_call",
             name,
-            arguments:
-              name === "apply_filters" ? { choices: target } : { target },
+            arguments: typeof target === "object" ? target : { target },
           }),
         });
         return call_id;
@@ -97,14 +117,22 @@ async function invoke(p, name, target) {
   return p.evaluate((key) => window.outputs[key], id);
 }
 const button = (p, name) => p.getByRole("button", { name, exact: true });
-const apply = async (p, ...pairs) => {
-  const result = await invoke(
-    p,
-    "apply_filters",
-    pairs.map(([filter, value]) => ({ filter, value })),
-  );
-  assert.ok(result.applied, result.error);
-  return result;
+const choose = async (p, ...pairs) => {
+  let page = await invoke(p, "inspect_page");
+  for (const [name, value] of pairs) {
+    const opener = page.controls.find(
+      (c) => c.expanded === false && c.label.split(" · ")[0] === name,
+    );
+    assert.ok(opener, name);
+    page = await invoke(p, "click", opener.id);
+    const option = page.controls.find(
+      (c) => c.expanded === undefined && c.label === name + " · " + value,
+    );
+    assert.ok(option, name + " " + value);
+    page = await invoke(p, "click", option.id);
+    assert.ok(page.clicked, page.error);
+  }
+  return page;
 };
 const launch = async (p) => {
   await button(p, "Ask by voice").click();
@@ -138,9 +166,91 @@ try {
   await ready(p);
   const read = await invoke(p, "inspect_page");
   assert.ok(!JSON.stringify(read).includes("PRIVATE"));
+  assert.ok(read.controls.some((c) => c.label === "Open help" && c.canClick));
+  assert.ok((await invoke(p, "unsupported_action", {})).error);
+  assert.ok((await invoke(p, "go_back")).error);
+  assert.ok((await invoke(p, "click", "Enable reminders")).error);
+  for (const label of ["Submit form", "Leave page", "Download", "Disabled"]) {
+    assert.equal(
+      read.controls.find((c) => c.label === label)?.canClick,
+      false,
+      label,
+    );
+  }
+  const field = read.controls.find((c) => c.label === "Topic");
+  const select = read.controls.find((c) => c.label === "Language");
+  assert.ok(field.canType);
+  assert.deepEqual(select.options, ["All languages", "Spanish", "French"]);
   assert.ok(
-    (await invoke(p, "apply_filters", [{ filter: "Order", value: "Buy now" }]))
-      .error,
+    (
+      await invoke(p, "select_option", {
+        target: select.id,
+        option: "Unavailable",
+      })
+    ).error,
+  );
+  assert.ok(
+    (await invoke(p, "press_key", { target: field.id, key: "Tab" })).error,
+  );
+  await invoke(p, "select_option", { target: select.id, option: "French" });
+  await invoke(p, "type_text", { target: field.id, text: "astronomy" });
+  const found = await invoke(p, "press_key", {
+    target: field.id,
+    key: "Enter",
+  });
+  assert.ok(found.controls.some((c) => c.label.includes("The Night Sky")));
+  assert.ok(!JSON.stringify(found).includes("astronomy"));
+  await click(p, /Large print/);
+  assert.ok(await p.locator("#large").isChecked());
+  await click(p, /Open info/);
+  assert.equal(new URL(p.url()).hash, "#info");
+  await invoke(p, "go_back");
+  assert.equal(new URL(p.url()).hash, "");
+  assert.ok((await invoke(p, "go_back")).error);
+  await p.evaluate(() => {
+    document.querySelector("main").style.height = "200vh";
+  });
+  await invoke(p, "scroll", { direction: "down" });
+  assert.ok(await p.evaluate(() => scrollY > 0));
+  await invoke(p, "scroll", { direction: "top" });
+  assert.equal(await p.evaluate(() => scrollY), 0);
+  assert.equal(
+    await p.evaluate(() => document.body.dataset.reminders),
+    undefined,
+  );
+  await p.evaluate(() => {
+    window.pressed = undefined;
+  });
+  const stale = (await invoke(p, "inspect_page")).controls.find(
+    (c) => c.label === "View options",
+  );
+  await p.evaluate(
+    () => (document.querySelector("#safe").textContent = "Changed"),
+  );
+  assert.ok((await invoke(p, "click", stale.id)).error);
+  await p.evaluate(
+    () => (document.querySelector("#safe").textContent = "View options"),
+  );
+  const id = (await invoke(p, "inspect_page")).controls.find(
+    (c) => c.label === "View options",
+  ).id;
+  await p.evaluate(() => {
+    const cover = document.createElement("div");
+    cover.id = "overlay";
+    cover.style.cssText = "position:fixed;inset:0;z-index:900;background:white";
+    document.body.append(cover);
+  });
+  assert.match((await invoke(p, "click", id)).error, /covered/);
+  await p.evaluate(() => document.querySelector("#overlay").remove());
+  const blocked = invoke(p, "click", id);
+  await p
+    .locator('website-support-agent[data-target="View options"]')
+    .waitFor({ state: "attached", timeout: 2000 });
+  await p.keyboard.press("Shift");
+  assert.ok((await blocked).error);
+  assert.equal(await p.evaluate(() => window.pressed), undefined);
+  console.log(
+    "PASS untrusted copy, stale IDs, manual interruption, keyboard, select, checkbox, scroll and scoped back",
   );
   assert.ok((await click(p, /Buy now/)).manualOnly);
   assert.equal(await p.evaluate(() => window.pressed), undefined);
@@ -162,9 +272,13 @@ try {
   await p.goto(base);
   await launch(p);
   await ready(p);
-  assert.equal((await invoke(p, "inspect_page")).filters.length, 6);
+  assert.ok(
+    !(await invoke(p, "inspect_page")).controls.some(
+      (c) => c.label === "Interest · Tea",
+    ),
+  );
   assert.equal(await p.locator("article").count(), 12);
-  await apply(
+  await choose(
     p,
     ["Interest", "Tea"],
     ["Interest", "Coffee"],
@@ -176,7 +290,7 @@ try {
     "Blush tea set",
     "Slow coffee set",
   ]);
-  await apply(p, ["Interest", "Tea"], ["Occasion", "Wedding"]);
+  await choose(p, ["Interest", "Coffee"], ["Occasion", "Wedding"]);
   assert.deepEqual(await p.locator("article h3").allTextContents(), [
     "Blush tea set",
   ]);
@@ -187,7 +301,7 @@ try {
   assert.equal(await p.locator("article").count(), 1);
   await button(p, "Clear all filters").click();
   await click(p, /^Garden$/);
-  await apply(p, ["Delivery", "Arrives tomorrow"], ["Budget", "Under £50"]);
+  await choose(p, ["Delivery", "Arrives tomorrow"], ["Budget", "Under £50"]);
   assert.equal(await p.locator("article").count(), 1);
   await click(p, /^Add Sage/);
   await click(p, /^Open basket/);
@@ -199,27 +313,26 @@ try {
   await p.goto(base + "/cars/");
   await launch(p);
   await ready(p);
-  assert.equal((await invoke(p, "inspect_page")).filters.length, 13);
+  assert.ok(
+    !(await invoke(p, "inspect_page")).controls.some(
+      (c) => c.label === "Fuel · Electric",
+    ),
+  );
   assert.equal(await p.locator("article").count(), 12);
-  const bad = await invoke(p, "apply_filters", [
-    { filter: "Location", value: "York" },
-    { filter: "Fuel", value: "Unknown" },
-  ]);
-  assert.ok(bad.error);
   assert.equal(await p.locator(".chosen").count(), 0);
-  await apply(
+  await choose(
     p,
     ["Fuel", "Electric"],
     ["Location", "Manchester"],
     ["Body type", "SUV"],
   );
   assert.equal(await p.locator("article").count(), 0);
-  await apply(p, ["Location", "Any"]);
+  await choose(p, ["Location", "Any"]);
   assert.deepEqual(await p.locator("article h2").allTextContents(), [
     "Summit EV",
   ]);
   await button(p, "Clear all filters").click();
-  await apply(p, ["Max price", "Under £20,000"], ["Seats", "7+ seats"]);
+  await choose(p, ["Max price", "Under £20,000"], ["Seats", "7+ seats"]);
   assert.equal(await p.locator("article").count(), 2);
   await click(p, /^Shortlist Tourer/);
   await click(p, /^Shortlist Voyager/);
@@ -232,7 +345,7 @@ try {
   await second.bringToFront();
   await second.locator("h1").click();
   assert.ok((await invoke(p, "inspect_page")).openTabs.length >= 2);
-  await click(p, /^Mileage/, "point_at");
+  await click(p, /^Mileage/, "move_mouse");
   assert.match(
     await second.locator("website-support-agent").getAttribute("data-target"),
     /Mileage/,

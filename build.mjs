@@ -6,6 +6,11 @@ const titles = {
   cars: "Car finder",
   rooms: "Escape Room Bookings",
 };
+const examples = {
+  gifts: "Find a birthday gift for a gardener under £50 that arrives tomorrow.",
+  cars: "Show me cars under £20,000 with room for seven.",
+  rooms: "There are eight of us. What can we play in Manchester?",
+};
 await mkdir("dist/assets", { recursive: true });
 for (const sheet of ["cars", "gifts", "cars-extra", "gifts-extra", "hero"]) {
   await sharp("examples/assets/" + sheet + ".png")
@@ -46,7 +51,7 @@ for (const [site, title] of Object.entries(titles)) {
 <link rel="stylesheet" href="/assets/${site}.css">
 <link rel="icon" href="data:,">
 <script defer src="/assets/${site}.js"></script>
-<script defer src="/widget.js" data-site="${site}"></script>
+<script defer src="/widget.js" data-site="${site}" data-example="${examples[site]}"></script>
 </head><body class="${site}"><div id="demos"></div><div id="app" data-voice-root></div>
 <noscript>Enable JavaScript to try this demo.</noscript></body></html>`,
   );

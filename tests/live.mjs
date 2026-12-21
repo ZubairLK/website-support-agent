@@ -1,5 +1,6 @@
 // Opt-in Gemini smoke test using synthetic speech on Windows. No real microphone or speakers.
 import { chromium } from "playwright";
+import { directory } from "./directory.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, unlinkSync, rmdirSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -36,6 +37,16 @@ function speech(words) {
   }
 }
 const scenarios = {
+  directory: [
+    [
+      "Where is the large print checkbox? Just point to it without clicking it.",
+      'website-support-agent[data-target="Large print"]',
+    ],
+    [
+      "Search the library for astronomy in French. Use the topic box and press Enter.",
+      '#results:has-text("The Night Sky")',
+    ],
+  ],
   gifts: [
     [
       "I need a birthday present for someone who loves tea. Keep it under fifty pounds, and I need it tomorrow.",
@@ -60,6 +71,10 @@ const scenarios = {
       '.filters:has(.chosen:text-is("Manchester")):has(.chosen:text-is("Manual")):has(.chosen:text-is("Under £15,000"))',
     ],
     ["Add that hatchback to my shortlist.", ".heart[aria-pressed=true]"],
+    [
+      "Now I also need at least seven seats. Keep the previous requirements even if nothing matches.",
+      '.filters:has(.chosen:text-is("Manchester")):has(.chosen:text-is("Manual")):has(.chosen:text-is("Under £15,000")):has(.chosen:text-is("7+ seats")) + .results:has-text("0 cars found")',
+    ],
   ],
   rooms: [
     [
@@ -70,6 +85,10 @@ const scenarios = {
     [
       "Select eight players for me.",
       '[data-voice="Set 8 players"][aria-pressed=true]',
+    ],
+    [
+      "Pick the second day on the date strip and select the first available time. Stop there, don't confirm anything.",
+      'aside:has(.dates button:nth-child(2)[aria-pressed=true]):has(.times button:first-child[aria-pressed=true]):has([data-voice="Set 8 players"][aria-pressed=true])',
     ],
   ],
 };
@@ -134,12 +153,26 @@ try {
         return dest.stream;
       };
       document.addEventListener("click", (e) => {
-        const el = e.target.closest("[data-voice-filter],[data-voice-choice]");
-        if (el) console.log("guide: clicked", el.getAttribute("aria-label"));
+        const el = e.target.closest("button,a");
+        if (el)
+          console.log(
+            "guide: clicked",
+            el.getAttribute("aria-label") || el.innerText,
+          );
       });
     });
     try {
       console.log("Testing", site);
+      if (site === "directory")
+        await page.route(base + "/directory/", (route) =>
+          route.fulfill({
+            contentType: "text/html",
+            body: directory.replace(
+              "</html>",
+              '<script defer src="/widget.js" data-site="library"></script></html>',
+            ),
+          }),
+        );
       await page.goto(base + (site === "gifts" ? "/" : "/" + site + "/"), {
         waitUntil: "domcontentloaded",
       });
@@ -155,15 +188,19 @@ try {
       await page.waitForTimeout(1000);
       for (const [text, selector] of scenario) {
         console.log("Saying", text);
+        const started = Date.now();
         await page.evaluate((wav) => window.say(wav), speech(text));
         await page
           .locator(selector)
           .first()
           .waitFor({
             state: selector.startsWith("website") ? "attached" : "visible",
-            timeout: 48000,
+            timeout: 62000,
           });
-        if (selector.startsWith(".filters")) {
+        if (
+          selector.startsWith(".filters") &&
+          !selector.includes("0 cars found")
+        ) {
           const names = await page
             .locator("[data-voice-match]")
             .evaluateAll((els) => els.map((el) => el.dataset.voiceMatch));
@@ -184,6 +221,11 @@ try {
               .getAttribute("data-target"),
           );
         }
+        console.log(
+          "Reached requested state in",
+          Math.round((Date.now() - started) / 1000),
+          "seconds including speech",
+        );
         await page.waitForTimeout(4000);
         for (
           let j = 0;
@@ -204,6 +246,20 @@ try {
         assert.equal(
           (await page.locator(".item .count").innerText()).trim(),
           "1",
+        );
+      if (site === "directory") {
+        assert.equal(await page.locator("#large").isChecked(), false);
+        assert.equal(
+          await page.locator("body").getAttribute("data-reminders"),
+          null,
+        );
+      }
+      if (site === "cars")
+        assert.equal(await page.locator(".grid article").count(), 0);
+      if (site === "rooms")
+        assert.equal(
+          await page.locator(".times button[aria-pressed=true]").count(),
+          1,
         );
       assert.ok(packets > 1);
       console.log("PASS", site, packets, "received audio packets");

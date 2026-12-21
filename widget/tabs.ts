@@ -1,6 +1,6 @@
 import { connect, type Call, type Hooks } from "./live";
 import { pageTools, type Focus } from "./page";
-import type { Choice } from "./filters";
+import type { Args } from "./controls";
 
 type Packet =
   | { kind: "hello" }
@@ -19,7 +19,7 @@ type Packet =
       tab: string;
       request: string;
       name: string;
-      target?: string | Choice[];
+      args?: Args;
     }
   | { kind: "reply"; id: string; request: string; value: object }
   | { kind: "mute"; id: string; value: boolean }
@@ -72,16 +72,13 @@ export function coordinate(
       poll,
     });
   }
-  async function route(
-    name: string,
-    target?: string | Choice[],
-  ): Promise<object> {
+  async function route(name: string, args?: Args): Promise<object> {
     if (!call) return { error: "Call ended." };
     const id = call.id,
       recipient = active;
     if (name === "interrupt") {
       post({ kind: "interrupt", id });
-      page.cancel();
+      page.cancel(false);
       return {};
     }
     if (!recipient) return { error: "Focus the website tab." };
@@ -94,16 +91,13 @@ export function coordinate(
       return { error: "Active tab changed." };
     const value =
       recipient === tab
-        ? await page.run(name, target)
+        ? await page.run(name, args)
         : await new Promise<object>((resolve) => {
             const request = crypto.randomUUID();
-            const timer = setTimeout(
-              () => {
-                if (pending?.request === request)
-                  pending.resolve({ error: "Tab unavailable." });
-              },
-              name === "apply_filters" ? 90000 : 8000,
-            );
+            const timer = setTimeout(() => {
+              if (pending?.request === request)
+                pending.resolve({ error: "Tab unavailable." });
+            }, 8000);
             pending = {
               request,
               resolve: (result) => {
@@ -112,7 +106,7 @@ export function coordinate(
                 resolve(result);
               },
             };
-            post({ kind: "run", id, tab: recipient, request, name, target });
+            post({ kind: "run", id, tab: recipient, request, name, args });
           });
     if (recipient !== active)
       return { error: "Inspect the new active tab before continuing." };
@@ -232,11 +226,11 @@ export function coordinate(
           if (data.poll) present(false);
           break;
         case "interrupt":
-          page.cancel();
+          page.cancel(false);
           break;
         case "run":
           if (data.tab === tab) {
-            const value = await page.run(data.name, data.target);
+            const value = await page.run(data.name, data.args);
             if (call?.id === data.id)
               post({
                 kind: "reply",

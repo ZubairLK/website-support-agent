@@ -66,19 +66,13 @@ export function filters<T>(items: T[], groups: Group<T>[], render: () => void) {
   }
   function bar(ids: number[]) {
     const triggers = groups
-      .map(({ name, choices, multiple }, g) => {
+      .map(({ name, choices }, g) => {
         const picked = [...selected[g]].map((i) => choices[i].label);
         const text = picked.length
           ? picked[0] + (picked.length > 1 ? " +" + (picked.length - 1) : "")
           : name;
         const label = picked.length ? name + " · " + picked.join(", ") : name;
-        const metadata = {
-          name,
-          options: choices.map((c) => c.label),
-          selected: picked,
-          multiple: !!multiple,
-        };
-        return `<button type="button" data-action="menu:${g}" data-voice-allow data-voice-filter="${escape(JSON.stringify(metadata))}" aria-label="${escape(label)}" aria-expanded="${open === g}" aria-controls="filter-options" class="${picked.length ? "chosen" : ""}">${escape(text)} ${icon("ChevronDown")}</button>`;
+        return `<button type="button" data-action="menu:${g}" data-voice-allow aria-label="${escape(label)}" aria-expanded="${open === g}" aria-controls="filter-options" class="${picked.length ? "chosen" : ""}">${escape(text)} ${icon("ChevronDown")}</button>`;
       })
       .join("");
     const any = selected.some((s) => s.size);
@@ -89,10 +83,10 @@ export function filters<T>(items: T[], groups: Group<T>[], render: () => void) {
       const option = (i: number, text: string, count?: number) => {
         const picked = i === -1 ? !selected[open].size : selected[open].has(i);
         const value = i === -1 ? "Any" : text;
-        return `<button type="button" data-voice-allow data-voice-choice="${escape(value)}" data-action="pick:${i}" aria-label="${escape(group.name + " · " + value)}" aria-pressed="${picked}">${picked ? icon("Check") : ""}${escape(text)}${count == null ? "" : `<small>${count}</small>`}</button>`;
+        return `<button type="button" data-voice-allow data-action="pick:${i}" aria-label="${escape(group.name + " · " + value)}" aria-pressed="${picked}">${picked ? icon("Check") : ""}${escape(text)}${count == null ? "" : `<small>${count}</small>`}</button>`;
       };
       panel = `<div class="row"><strong>${group.name}${group.multiple ? " <small>Choose one or more</small>" : ""}</strong>${button("menu:" + open, icon("X"), "Close filter")}</div>
-      <div class="choices">${option(-1, group.name === "Sort" ? "Featured" : "Any")}${group.choices.map(({ label, matches }, i) => option(i, label, matches ? possible.filter((id) => matches(items[id])).length : undefined)).join("")}</div>`;
+      <div class="choices" role="group" aria-label="${escape(group.name)}">${option(-1, group.name === "Sort" ? "Featured" : "Any")}${group.choices.map(({ label, matches }, i) => option(i, label, matches ? possible.filter((id) => matches(items[id])).length : undefined)).join("")}</div>`;
     }
     return `<div class="filters">
      <div class="chips">${triggers}${any ? button("reset", "Clear all", "Clear all filters", undefined, "clear") : ""}</div>

@@ -1,8 +1,8 @@
-import type { Choice } from "./filters";
+import type { Args } from "./controls";
 export type Status = "ready" | "connecting" | "reconnecting" | "live";
 export type Hooks = {
   status: (state: Status, muted: boolean, message?: string) => void;
-  run: (name: string, target?: string | Choice[]) => Promise<object>;
+  run: (name: string, args?: Args) => Promise<object>;
   end: (message?: string) => void;
   caption: (text: string) => void;
 };
@@ -115,7 +115,7 @@ export function connect(
             queue = queue
               .then(async () => {
                 if (signal.aborted || shown || !spoken) return;
-                const result = await hooks.run("hint", spoken);
+                const result = await hooks.run("hint", { target: spoken });
                 if ("pointedAt" in result) shown = true;
               })
               .catch(() => {});
@@ -126,11 +126,11 @@ export function connect(
     seen.add(e.call_id);
     clearTimeout(hint);
     const request = turn;
-    if (["click", "point_at", "apply_filters"].includes(e.name)) shown = true;
+    if (e.name !== "inspect_page") shown = true;
     queue = queue
       .then(async () => {
         if (signal.aborted) return;
-        let args: { target?: string; choices?: Choice[] } = {};
+        let args: Args = {};
         try {
           args =
             typeof e.arguments === "string"
@@ -140,17 +140,20 @@ export function connect(
         const result =
           request !== turn
             ? { error: "Interrupted. Follow the latest request." }
-            : ["inspect_page", "point_at", "click", "apply_filters"].includes(
-                  e.name,
-                )
-              ? await hooks.run(
-                  e.name,
-                  e.name === "apply_filters" ? args?.choices : args?.target,
-                )
+            : [
+                  "inspect_page",
+                  "move_mouse",
+                  "click",
+                  "scroll",
+                  "type_text",
+                  "press_key",
+                  "select_option",
+                  "go_back",
+                ].includes(e.name)
+              ? await hooks.run(e.name, args ?? {})
               : { error: "Unknown tool." };
-        // A filter click shows the criteria. Keep the spoken-name fallback available
-        // for the recommendation if Gemini does not issue an explicit point_at.
-        if ("error" in result || "applied" in result) shown = false;
+        // The model sometimes speaks a recommendation without pointing at it.
+        if ("error" in result || "controls" in result) shown = false;
         if (!signal.aborted && channel.readyState === "open")
           channel.send(
             JSON.stringify({

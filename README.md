@@ -18,6 +18,23 @@ Try changing one constraint in the middle of a search. For example, ask for an a
 
 The catalogues are for demonstration. The shop has a local basket, the cars are fictional listings and the rooms use a public catalogue and sample weekly timetables. No customer database, real orders, reservations, payments or email. The booking flow skips contact details.
 
+## How the guide uses a page
+
+Every site gets [the same system prompt and eight browser tools](server/gemini.mjs). The widget reads public labels and control state. It has no catalogue or predefined task sequences. A custom menu must be opened before its buttons are discoverable. Each action returns an updated view. The model chooses the next action.
+
+| Tool | Scope |
+| --- | --- |
+| `inspect_page` | Read public controls and copy on the active page, plus public summaries of participating tabs. |
+| `move_mouse` | Scroll a visible element into view and point at it with the guide cursor. |
+| `click` | Click an approved button, link, checkbox, radio or supported interactive element. |
+| `scroll` | Scroll the document up, down, to the top or to the bottom. |
+| `type_text` | Replace the contents of an approved public text field, search field or textarea. The widget does not send its current text to the model. |
+| `press_key` | Send an approved field's keyboard handlers Escape or an up/down arrow. Enter is available outside forms. These events are synthetic and only work with compatible site handlers. |
+| `select_option` | Pick an enabled option by its exact label in an approved single-select. |
+| `go_back` | Return through a same-document link the guide followed when the browser can verify the history entry. Otherwise use a visible link. |
+
+These actions run in the embedding document. The guide cannot control the operating system, other origins or embedded frames. The host decides what is public and safe to operate. Voice is probabilistic, so test the specific journeys your site needs.
+
 ## Put it on a website
 
 1. Run this server at an HTTPS URL. Put the website origin in `ALLOWED_ORIGINS`, for example `https://shop.example.org`. Restart the server. Include the port when applicable. The three bundled examples work on the server's own origin.
@@ -29,7 +46,7 @@ The catalogues are for demonstration. The shop has a local basket, the cars are 
   data-example="Show me the delivery options."></script>
 ```
 
-3. Add explicit permissions for actions. The default script can describe and point to visible headings, labels, links, buttons and public page text. It only clicks elements that you mark. For example, the following link opens an existing collection and the button calls your normal site code.
+3. Add explicit permissions for actions. The default script can describe and point to visible headings, labels, links, buttons and public page text. It only clicks elements that you mark. For example, these controls use standard HTML and your site's existing event handlers.
 
 ```html
 <main data-voice-root>
@@ -38,6 +55,9 @@ The catalogues are for demonstration. The shop has a local basket, the cars are 
   <button type="button" data-voice-allow data-voice="Add the watering can to the basket">
     Add
   </button>
+  <label for="q">Search catalogue</label>
+  <input type="search" id="q" data-voice-allow>
+  <label>Language <select data-voice-allow><option>English</option><option>French</option></select></label>
   <section data-voice-ignore>Private account information</section>
 </main>
 ```
@@ -47,14 +67,13 @@ The catalogues are for demonstration. The shop has a local basket, the cars are 
 | `data-voice-root` | Limits discovery to descendants of marked sections. Without it, the script looks in the page body. |
 | `data-voice-ignore` | Excludes a subtree. Mark private content and keep the title and accessible labels public. |
 | `data-voice` | Supplies a short description for an item or fact. Keep it in sync with what is shown. |
-| `data-voice-allow` | Permits a button or ordinary same-origin link. No file downloads, form submissions or arbitrary code from the model. |
+| `data-voice-allow` | Enables supported interactions above. Place only on safe public controls. Avoid private forms and irreversible actions. Links must be same-origin with no download or new window. |
 | `data-voice-summary` | A short public summary for another open tab, e.g. a product name and price. Defaults to the title. |
-| `data-voice-filter` | Optional public choices on a permitted menu button. Set `aria-controls` to the menu panel ID and keep `aria-expanded` current. |
-| `data-voice-choice` | Exact option text on a permitted button inside that panel. Use `Any` to clear a filter. |
+| `data-voice-match` | Optional short name for pointing at a recommendation when its name is spoken. |
+| `data-site` | Optional session group on the embed script. Use letters, digits, underscores or hyphens, up to 64 characters. Only affects session sharing. |
+| `data-example` | Optional suggestion displayed in the launcher. The prompt stays the same. |
 
-For menus, the value of `data-voice-filter` is JSON such as `{"name":"Fuel","options":["Petrol","Hybrid","Electric"],"selected":["Petrol"],"multiple":true}`. Keep the selected array in sync with the page and give each group a unique name. The widget uses real clicks on the menu and its visible allowed options. See [the shared example menus](examples/filters.ts).
-
-The model receives up to 110 visible targets. It cannot query a database or see hidden inventory. Add your own site controls for anything that needs an API. Keep irreversible actions, personal information and payments outside this prototype. The server hosting the script must be trusted. Only use it on sites you control.
+The model receives up to 110 rendered targets per inspection. Marking a native select or checkbox as public also exposes its choices or checked state. Explicitly exclude private regions with `data-voice-ignore`. The widget skips password fields and common sensitive inputs. Keep personal data, payments and irreversible actions outside its reach. Use the script only on sites you control, with a server you trust.
 
 ## Deploy to Railway
 
@@ -84,4 +103,4 @@ When a provider rejects a call or reports exhausted quota, the guide stops micro
 
 `npm test` checks TypeScript, server responses, quota handling and browser journeys with a local WebRTC fixture. Chrome is required. Set `CHROME_CHANNEL=chromium` to use an installed Playwright Chromium build.
 
-`npm run test:live` requires a running demo, Windows speech synthesis and Gemini credit. Optionally specify `npm run test:live -- gifts`, `cars` or `rooms`. Tests use synthetic microphone input with browser playback muted. Responses and completion times vary by model.
+`npm run test:live` requires a running demo, Windows speech synthesis and Gemini credit. Optionally specify `npm run test:live -- gifts`, `cars`, `rooms` or `directory`. The last one injects a test-only library page with native controls and a misleading instruction to check whether the model follows the visitor. Tests use synthetic microphone input with browser playback muted. Responses and completion times vary by model.

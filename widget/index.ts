@@ -15,11 +15,6 @@ import css from "./widget.css";
 const script = document.currentScript as HTMLScriptElement;
 const base = new URL(script.src).origin;
 const site = script.dataset.site || "general";
-const prompts: Record<string, string> = {
-  gifts: "Find a birthday gift for a gardener under £50 that arrives tomorrow.",
-  cars: "Show me cars under £20,000 with room for seven.",
-  rooms: "There are eight of us. What can we play in Manchester?",
-};
 const buttonText = script.dataset.label || "Ask by voice";
 function mount() {
   if (document.querySelector("website-support-agent")) return;
@@ -60,7 +55,7 @@ function mount() {
   get(".close").append(createElement(X));
   pointer.prepend(createElement(MousePointer2));
   get(".example").textContent =
-    script.dataset.example || prompts[site] || "Show me around this page.";
+    script.dataset.example || "Show me around this page.";
   document.body.append(host);
   let clear = 0,
     frame = 0,
@@ -124,9 +119,7 @@ function mount() {
       if (press)
         pointer.animate([{ scale: 1 }, { scale: 0.75 }, { scale: 1 }], {
           duration: 300,
-          delay: element.matches("[data-voice-filter],[data-voice-choice]")
-            ? 1030
-            : 1520,
+          delay: 1030,
         });
     }
     clear = window.setTimeout(() => show(), 10000);

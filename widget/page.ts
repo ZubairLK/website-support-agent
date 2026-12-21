@@ -1,37 +1,13 @@
-import { menus, applyFilters, type Choice } from "./filters";
+import {
+  clean,
+  describe,
+  elements,
+  signature,
+  publicOption,
+  type Args,
+} from "./controls";
 export type Focus = { element: HTMLElement; label: string; press: boolean };
-const clean = (value?: string | null) =>
-  value?.replace(/\s+/g, " ").trim().slice(0, 210) ?? "";
 const wait = (n: number) => new Promise((resolve) => setTimeout(resolve, n));
-const hidden =
-  "[hidden],[inert],[aria-hidden=true],[data-voice-ignore],[contenteditable],input,textarea,select";
-function label(el: HTMLElement) {
-  if (
-    el.querySelector(
-      "[data-voice-ignore],input,textarea,select,[contenteditable]",
-    )
-  )
-    return clean(el.dataset.voice || el.getAttribute("aria-label"));
-  return clean(
-    el.dataset.voice || el.getAttribute("aria-label") || el.innerText,
-  );
-}
-function allowed(el: HTMLElement) {
-  if (
-    !el.hasAttribute("data-voice-allow") ||
-    el.matches(":disabled,[aria-disabled=true]")
-  )
-    return false;
-  if (el instanceof HTMLButtonElement) return el.type === "button" || !el.form;
-  if (el instanceof HTMLAnchorElement)
-    return (
-      el.origin === location.origin &&
-      !el.target &&
-      !el.download &&
-      !el.hasAttribute("download")
-    );
-  return false;
-}
 function inView(el: HTMLElement) {
   const rect = el.getBoundingClientRect();
   if (
@@ -54,97 +30,109 @@ export function pageTools(
   active: () => boolean,
 ) {
   const prefix = crypto.randomUUID().slice(0, 6);
-  const ids = new WeakMap<HTMLElement, { id: string; label: string }>();
+
+  const ids = new WeakMap<HTMLElement, { id: string; stamp: string }>();
   let seq = 0,
     step: AbortController | undefined;
-  function controls() {
-    const roots = document.querySelectorAll<HTMLElement>("[data-voice-root]");
-    const nodes = new Set<HTMLElement>();
-    for (const root of roots.length ? roots : [document.body]) {
-      for (const el of root.querySelectorAll<HTMLElement>(
-        "button,a[href],[role=button],h1,h2,h3,[data-voice]",
-      ))
-        nodes.add(el);
-      // Supplement controls with public copy. Never read a form's values or editable content.
-      for (const el of root.querySelectorAll<HTMLElement>(
-        "main p,main dt,main dd,main li",
-      )) {
-        if (
-          !el.closest("form,button,a,table,[data-voice]") &&
-          !el.querySelector("button,a,[data-voice]")
-        )
-          nodes.add(el);
-      }
-    }
-    return [...nodes]
-      .flatMap((element) => {
-        if (
-          element.closest(hidden) ||
-          !element.getClientRects().length ||
-          getComputedStyle(element).visibility !== "visible"
-        )
-          return [];
-        const text = label(element);
-        if (!text) return [];
-        let ref = ids.get(element);
-        if (!ref || ref.label !== text) {
-          ref = { id: prefix + "-" + ++seq, label: text };
-          ids.set(element, ref);
-        }
-        return [
-          {
-            element,
-            ...ref,
-            canClick: allowed(element),
-            selected:
-              element.matches(
-                "[aria-pressed=true],[aria-current=page],[aria-checked=true]",
-              ) || undefined,
-          },
-        ];
-      })
-      .slice(0, 110);
+  const backLinks = new Map<string, string>();
+  function previous() {
+    const nav = window.navigation;
+    const entry = nav?.currentEntry;
+    if (!entry || entry.index < 1) return;
+    const before = nav.entries()[entry.index - 1];
+    if (
+      before?.sameDocument &&
+      before.key &&
+      backLinks.get(entry.key) === before.key
+    )
+      return before;
   }
+  function controls() {
+    const items = elements().flatMap((element) => {
+      const info = describe(element);
+      if (!info) return [];
+      const stamp = signature(element, info);
+      let ref = ids.get(element);
+      if (ref?.stamp !== stamp) {
+        ref = { id: prefix + "-" + ++seq, stamp };
+        ids.set(element, ref);
+      }
+      return [{ element, ...ref, ...info, inView: inView(element) }];
+    });
+    if (items.length > 110)
+      items.sort((a, b) => Number(b.inView) - Number(a.inView));
+    return items.slice(0, 110);
+  }
+  let observed = new Set<string>();
   function inspect() {
     const list = controls();
-    const filters = menus(list).map((c) => c.menu);
+    observed = new Set(list.map((c) => c.id));
     return {
       title: clean(document.title),
-      ...(filters.length ? { filters } : {}),
-      controls: list.map(({ element, ...rest }) => ({
-        ...rest,
-        inView: inView(element),
-      })),
+      canGoBack: !!previous(),
+      controls: list.map(({ element, stamp, ...rest }) => rest),
     };
   }
-  const cancel = () => {
+  const cancel = (forget = true) => {
     step?.abort();
+    if (forget) observed.clear();
     show();
   };
-  async function run(
-    name: string,
-    target?: string | Choice[],
-  ): Promise<object> {
+  async function run(name: string, args: Args = {}): Promise<object> {
     if (name === "interrupt") {
-      cancel();
+      cancel(false);
       return { interrupted: true };
     }
     if (!active()) return { error: "Focus the website tab first." };
     if (name === "inspect_page") return inspect();
-    if (name === "apply_filters" && Array.isArray(target)) {
-      const result = await applyFilters(target, controls, (id) =>
-        run("click", id),
-      );
-      return { ...result, ...inspect() };
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (name === "scroll" || name === "go_back") {
+      if (!observed.size) return { error: "Inspect the page first." };
+      show();
+      if (name === "scroll") {
+        const delta = Math.floor(innerHeight * 0.72);
+        const y =
+          args.direction === "up"
+            ? scrollY - delta
+            : args.direction === "down"
+              ? scrollY + delta
+              : args.direction === "top"
+                ? 0
+                : args.direction === "bottom"
+                  ? document.documentElement.scrollHeight
+                  : undefined;
+        if (y === undefined) return { error: "Unknown direction." };
+        window.scrollTo({ top: y, behavior: smooth ? "smooth" : "instant" });
+        await wait(smooth ? 650 : 80);
+      } else {
+        const to = previous();
+        if (!to)
+          return { error: "No previous permitted navigation on this page." };
+        try {
+          await window.navigation.traverseTo(to.key).finished;
+        } catch {
+          return { error: "Navigation was cancelled." };
+        }
+        await wait(240);
+      }
+      if (!active()) return { error: "Active tab changed." };
+      return inspect();
     }
+    const { target } = args;
     if (
       typeof target !== "string" ||
       !target ||
-      !["point_at", "click", "hint"].includes(name)
+      ![
+        "click",
+        "move_mouse",
+        "type_text",
+        "select_option",
+        "press_key",
+        "hint",
+      ].includes(name)
     )
-      return { error: "Unknown action." };
+      return { error: "Unknown action or missing target." };
     const list = controls();
-    const spoken = target.toLowerCase();
     const item =
       name === "hint"
         ? list
@@ -152,15 +140,35 @@ export function pageTools(
               const word = (
                 c.element.dataset.voiceMatch || c.label
               ).toLowerCase();
-              return word.length > 4 && spoken.includes(word);
+              return word.length > 4 && target.toLowerCase().includes(word);
             })
             .sort((a, b) => b.label.length - a.label.length)[0]
-        : list.find((c) => c.id === target) ||
-          list.find((c) => c.label.toLowerCase() === spoken);
+        : list.find((c) => c.id === target && observed.has(target));
     if (!item)
-      return { error: "Control not found. Inspect the active page again." };
+      return {
+        error: "Control changed. Inspect the active page and use a fresh ID.",
+      };
     const { element } = item;
     const press = name === "click" && item.canClick;
+    if (
+      name === "type_text" &&
+      (!item.canType ||
+        typeof args.text !== "string" ||
+        !args.text.trim() ||
+        args.text.length > 300 ||
+        /[\r\n]/.test(args.text))
+    )
+      return { error: "Cannot type that text in this control." };
+    if (name === "press_key" && (!args.key || !item.keys?.includes(args.key)))
+      return { error: "Key not allowed here." };
+    if (
+      name === "select_option" &&
+      (!args.option || !item.options?.includes(args.option))
+    )
+      return {
+        error:
+          "Use an exact option from a native select. For a button, click to open its choices.",
+      };
     const current = new AbortController();
     step?.abort();
     step = current;
@@ -169,17 +177,21 @@ export function pageTools(
       !signal.aborted &&
       active() &&
       element.isConnected &&
-      label(element) === item.label &&
-      !element.closest(hidden) &&
-      element.getClientRects().length;
+      signature(element, describe(element)) === item.stamp &&
+      elements().includes(element);
     for (const type of ["wheel", "pointerdown", "keydown"])
-      window.addEventListener(type, cancel, { signal, capture: true });
+      window.addEventListener(
+        type,
+        (event) => {
+          if (event.isTrusted) cancel();
+        },
+        { signal, capture: true },
+      );
     const changed = {
       error:
         "The page changed or the visitor took over. Stop and inspect again.",
     };
     try {
-      const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (!inView(element)) {
         element.scrollIntoView({
           block: "center",
@@ -198,10 +210,15 @@ export function pageTools(
       show({ element, label: item.label, press });
       await wait(smooth ? 780 : 70);
       if (!valid()) return changed;
-      if (!press) return { pointedAt: item.label, manualOnly: !item.canClick };
-      const menu = element.matches("[data-voice-filter],[data-voice-choice]");
-      await wait(menu ? 410 : 900);
-      if (!valid() || !allowed(element)) return changed;
+
+      if (
+        name === "move_mouse" ||
+        name === "hint" ||
+        (name === "click" && !press)
+      )
+        return { pointedAt: item.label, manualOnly: !item.canClick };
+      await wait(smooth ? 410 : 80);
+      if (!valid()) return changed;
       const box = element.getBoundingClientRect();
       const hit = document.elementFromPoint(
         box.x + box.width / 2,
@@ -211,10 +228,93 @@ export function pageTools(
         return {
           error: "This control is covered. Ask the visitor to reveal it.",
         };
-      element.click();
-      await wait(menu ? 240 : 480);
+      const from = window.navigation?.currentEntry;
+      const href =
+        element instanceof HTMLAnchorElement ? element.href : undefined;
+      if (press) element.click();
+      else {
+        element.focus({ preventScroll: true });
+        if (!valid() || document.activeElement !== element) return changed;
+        if (
+          name === "type_text" &&
+          (element instanceof HTMLInputElement ||
+            element instanceof HTMLTextAreaElement)
+        ) {
+          const text = args.text!;
+          if (element.maxLength >= 0 && text.length > element.maxLength)
+            return { error: "Text exceeds field limit." };
+          if (
+            !element.dispatchEvent(
+              new InputEvent("beforeinput", {
+                data: text,
+                inputType: "insertReplacementText",
+                bubbles: true,
+                cancelable: true,
+              }),
+            ) ||
+            !valid()
+          )
+            return changed;
+          const proto =
+            element instanceof HTMLInputElement
+              ? HTMLInputElement.prototype
+              : HTMLTextAreaElement.prototype;
+          Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(
+            element,
+            text,
+          );
+          element.dispatchEvent(
+            new InputEvent("input", {
+              bubbles: true,
+              inputType: "insertReplacementText",
+              data: text,
+            }),
+          );
+          element.dispatchEvent(new Event("change", { bubbles: true }));
+        } else if (name === "press_key") {
+          element.dispatchEvent(
+            new KeyboardEvent("keydown", {
+              key: args.key,
+              bubbles: true,
+              cancelable: true,
+            }),
+          );
+          if (element.isConnected)
+            element.dispatchEvent(
+              new KeyboardEvent("keyup", { key: args.key, bubbles: true }),
+            );
+        } else if (
+          name === "select_option" &&
+          element instanceof HTMLSelectElement
+        ) {
+          const matches = Array.from(element.options).filter(
+            (o) => publicOption(o) && clean(o.label) === args.option,
+          );
+          if (matches.length !== 1)
+            return { error: "Option label missing or ambiguous." };
+          if (!matches[0].selected) {
+            element.selectedIndex = matches[0].index;
+            element.dispatchEvent(new Event("input", { bubbles: true }));
+            element.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        } else return changed;
+      }
+      await wait(260);
       if (!active() || signal.aborted) return changed;
-      return { clicked: item.label, ...inspect() };
+      const to = window.navigation?.currentEntry;
+      if (
+        href === location.href &&
+        from?.key &&
+        to?.key &&
+        from.index + 1 === to.index
+      )
+        backLinks.set(to.key, from.key);
+      return {
+        ...(press
+          ? { clicked: item.label }
+          : { dispatched: name, control: item.label }),
+        ...inspect(),
+      };
     } finally {
       current.abort();
       if (current === step) step = undefined;
