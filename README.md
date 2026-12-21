@@ -1,0 +1,81 @@
+# Website Voice Agent
+
+A voice guide that talks visitors through a website, points at the relevant details and clicks approved controls when asked. A single script runs on all three demos. It uses Gemini Live 1 over WebRTC, reads page labels and needs microphone access only.
+
+## Try it on this computer
+
+Use Node 24 and a Gemini API key with access to Gemini Live 1. Install dependencies with `npm ci`. Copy `.env.example` to `.env`, set `GEMINI_API_KEY` and run `npm run dev`. Re-run the build after editing the frontend.
+
+Open [the gift shop](http://localhost:4321/) in desktop Chrome. Choose **Ask by voice**, then **Start talking**. Allow the microphone. The round red button or Escape ends a call.
+
+| Demo | Try saying | Then try |
+| --- | --- | --- |
+| [Gift shop](http://localhost:4321/) | Find a birthday present for a gardener under £50 that arrives tomorrow. | Add that to the basket and show me the total. |
+| [Car finder](http://localhost:4321/cars/) | Filter for seven seats under £20,000. | Shortlist both, then compare them. Which has lower mileage? |
+| [Escape rooms](http://localhost:4321/rooms/) | Show me the rooms in Manchester. There are eight of us. | Open the one that fits, pick a date, select a time and book it. |
+
+The catalogues are for demonstration. The shop has a local basket, the cars are fictional listings and the rooms use a public catalogue and sample weekly timetables. No customer database, real orders, reservations, payments or email. The booking flow skips contact details.
+
+## Put it on a website
+
+1. Run this server at an HTTPS URL. Put the website origin in `ALLOWED_ORIGINS`, for example `https://shop.example.org`. Restart the server. Include the port when applicable. The three bundled examples work on the server's own origin.
+2. Add the following script to each page that should participate. Replace the URL with your server URL. It needs to run in the page that contains the controls. An isolated iframe can only see its own document.
+
+```html
+<script defer src="https://your-service.example/widget.js"
+  data-label="Ask by voice"
+  data-example="Show me the delivery options."></script>
+```
+
+3. Add explicit permissions for actions. The default script can describe and point to visible headings, labels, links, buttons and public page text. It only clicks elements that you mark. For example, the following link opens an existing collection and the button calls your normal site code.
+
+```html
+<main data-voice-root>
+  <h1>Garden gifts</h1>
+  <a href="/garden" data-voice-allow>View all garden gifts</a>
+  <button type="button" data-voice-allow data-voice="Add the watering can to the basket">
+    Add
+  </button>
+  <section data-voice-ignore>Private account information</section>
+</main>
+```
+
+| Attribute | Effect |
+| --- | --- |
+| `data-voice-root` | Limits discovery to descendants of marked sections. Without it, the script looks in the page body. |
+| `data-voice-ignore` | Excludes a subtree. Mark private content and keep the title and accessible labels public. |
+| `data-voice` | Supplies a short description for an item or fact. Keep it in sync with what is shown. |
+| `data-voice-allow` | Permits a button or ordinary same-origin link. No file downloads, form submissions or arbitrary code from the model. |
+| `data-voice-summary` | A short public summary for another open tab, e.g. a product name and price. Defaults to the title. |
+
+The model receives up to 110 visible targets. It cannot query a database or see hidden inventory. Add your own site controls for anything that needs an API. Keep irreversible actions, personal information and payments outside this prototype. The server hosting the script must be trusted. Only use it on sites you control.
+
+## Deploy to Railway
+
+Connect the GitHub repository to a Railway service, provide the API key as a service variable, and generate a domain. The Dockerfile builds the assets and starts a single Node server. Railway supplies `PORT`. The health endpoint is `/healthz`. See [Railway deployment](https://docs.railway.com/quick-start).
+
+| Setting | Default |
+| --- | --- |
+| `GEMINI_API_KEY` | Server only. Without it, browsing works and voice reports a setup issue. |
+| `ALLOWED_ORIGINS` | No extra origins unless supplied as a comma-separated list. |
+| `SESSION_SECONDS` | 180 seconds for the browser session. Maximum 600. |
+| `DAILY_CALLS` | 60 new connection attempts per UTC day. |
+| `CALLS_PER_HOUR` | 10 new connection attempts per source address in an hour. |
+| `PORT` | 4321 |
+
+The limits and reconnection records live in memory on one server. They reset on restart and do not provide billing enforcement. A daily count is not a currency budget. Configure [Gemini project spend caps](https://aistudio.google.com/docs/billing#project-spend-caps) separately from [Railway hosting limits](https://docs.railway.com/pricing/cost-control). For broad public traffic add durable quotas and abuse protection before distributing the URL. Browser origin checks are not authentication.
+
+When a provider rejects a call or reports exhausted quota, the guide stops microphone use, explains that voice is unavailable, and offers a retry. Shopping, comparison and mock booking stay usable.
+
+## How it works
+
+- `widget/` builds to one self-contained script with an isolated Shadow DOM. The guide highlights and scrolls targets, checks them again before clicking, and yields to manual input.
+- `server/` exchanges WebRTC offers with [Gemini Live](https://aistudio.google.com/docs/live-api/live-interactions). The server holds the provider key and a short-lived interaction reference. Microphone audio goes directly to Gemini, along with the page tool results. No screen capture or recording files. The demo does not save transcripts.
+- Tabs on the same site and demo can share one call in browsers supporting BroadcastChannel and Web Locks. The active tab receives actions. Reconnecting after a refresh may briefly interrupt audio. A different demo starts a separate call.
+- `examples/` contains the three standalone frontends. Gift basket and car shortlist are stored in this browser. [Asset notes](ASSETS.md) cover photography and fonts.
+
+## Tests
+
+`npm test` checks TypeScript, server responses, quota handling and browser journeys with a local WebRTC fixture. Chrome is required. Set `CHROME_CHANNEL=chromium` to use an installed Playwright Chromium build.
+
+`npm run test:live` requires a running demo, Windows speech synthesis and Gemini credit. Optionally specify `npm run test:live -- gifts`, `cars` or `rooms`. Tests use synthetic microphone input with browser playback muted. Responses and completion times vary by model.

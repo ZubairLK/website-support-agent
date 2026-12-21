@@ -1,0 +1,353 @@
+@font-face {
+  font-family: Display;
+  src: url(/assets/big-shoulders.woff2);
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Stencil;
+  src: url(/assets/big-shoulders-stencil.woff2);
+  font-weight: 100 900;
+  font-display: swap;
+}
+body {
+  --ink: #0e2a2f;
+  --gold: #dbad50;
+  background: #f2f6f4;
+  color: var(--ink);
+}
+header,
+.banner {
+  color: white;
+  background: var(--ink);
+}
+header .row {
+  height: 68px;
+}
+header button {
+  font-weight: 550;
+}
+.logo,
+h2,
+h3,
+.doors b {
+  font-family: Display, sans-serif;
+  font-weight: 750;
+}
+.logo {
+  font-size: 24px;
+}
+.logo svg {
+  color: var(--ink);
+  background: var(--gold);
+  border-radius: 7px;
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+}
+.banner .wrap {
+  display: grid;
+  grid-template-columns: 1fr 1.02fr;
+  gap: 30px;
+  align-items: center;
+  padding: 52px 0 63px;
+}
+h1 {
+  font-family: Stencil, sans-serif;
+  font-weight: 800;
+  font-size: clamp(50px, 6.1vw, 92px);
+  line-height: 0.97;
+  letter-spacing: -0.02em;
+}
+.banner p {
+  max-width: 400px;
+  margin: 20px 0;
+  opacity: 0.85;
+  font-size: 18px;
+}
+.primary {
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 13px 20px;
+}
+.primary:hover {
+  background: #f4c468;
+}
+.doors {
+  display: flex;
+  gap: 8px;
+  height: 330px;
+}
+.doors > div {
+  position: relative;
+  overflow: hidden;
+  border-radius: 7px;
+  flex: 1;
+}
+.doors > div:first-child {
+  flex: 2;
+}
+.doors img,
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.doors b {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  font-size: 18px;
+  line-height: 1.14;
+  padding: 12px;
+  background: #081f24d9;
+}
+#rooms {
+  padding-top: 46px;
+}
+h2 {
+  font-size: 44px;
+}
+.chips {
+  margin: 22px 0;
+}
+.chips button,
+.times button,
+.players button,
+.dates button {
+  border: 1px solid #b8c8c3;
+  border-radius: 8px;
+  padding: 9px 14px;
+}
+.chips button {
+  border-radius: 30px;
+}
+button[aria-pressed="true"],
+aside .primary {
+  background: var(--ink);
+  color: white;
+}
+button:hover {
+  border-color: var(--ink);
+}
+.card {
+  display: block;
+  background: white;
+  border-radius: 13px;
+  overflow: hidden;
+  box-shadow: 0 4px 18px #0b292d0c;
+}
+.cover {
+  position: relative;
+  aspect-ratio: 1.6;
+  overflow: hidden;
+  background: #163c41;
+}
+.cover span {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  border-radius: 30px;
+  background: var(--ink);
+  color: white;
+  font-size: 13px;
+  padding: 4px 13px;
+}
+.copy {
+  padding: 20px;
+}
+h3 {
+  font-size: 30px;
+}
+.copy p {
+  margin: 9px 0;
+  min-height: 46px;
+  color: #496062;
+}
+.meta,
+.bottom {
+  font-size: 14px;
+  padding: 12px 0;
+}
+.meta svg {
+  width: 17px;
+}
+.bottom {
+  border-top: 1px solid #e1e8e6;
+  padding-bottom: 0;
+}
+.bottom b {
+  font-size: 19px;
+}
+.room-head {
+  background-position: center;
+  background-size: cover;
+  color: white;
+  padding: 12px 0 105px;
+}
+.room-head h1 {
+  margin: 16px 0;
+  max-width: 700px;
+}
+.room-head p {
+  font-size: 18px;
+}
+.room-body {
+  display: grid;
+  grid-template-columns: 1fr minmax(380px, 440px);
+  gap: 52px;
+}
+.room-body section {
+  margin-top: -52px;
+}
+dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: var(--ink);
+  color: white;
+  padding: 21px 0;
+  border-radius: 12px;
+  margin-bottom: 34px;
+}
+dl div {
+  padding: 0 14px;
+}
+dl div + div {
+  border-left: 1px solid #ffffff2b;
+}
+dt {
+  font-size: 13px;
+  opacity: 0.8;
+}
+dd {
+  font-weight: 650;
+}
+.room-body section p {
+  margin-top: 14px;
+}
+aside {
+  margin-top: -250px;
+  background: white;
+  padding: 24px;
+  align-self: start;
+  border-radius: 18px;
+  box-shadow: 0 10px 40px #0e2a2f18;
+  display: grid;
+  gap: 15px;
+  min-width: 0;
+}
+aside > * {
+  min-width: 0;
+}
+aside h2 {
+  font-size: 33px;
+}
+aside h3 {
+  font: 650 15px "DM Sans";
+}
+.dates,
+.players {
+  display: flex;
+  gap: 7px;
+  overflow: auto;
+  padding: 1px 0 5px;
+}
+.dates button {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 58px;
+  font-size: 12px;
+  padding: 6px;
+}
+.dates span:nth-child(2) {
+  font-size: 20px;
+  font-weight: 700;
+}
+.players button {
+  flex: 1;
+  padding: 8px;
+}
+.times {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.times button {
+  padding: 8px 2px;
+}
+.due {
+  border-top: 1px solid #d5dedc;
+  padding-top: 15px;
+}
+.due span,
+aside small {
+  font-size: 13px;
+  color: #526a65;
+}
+.due b {
+  display: block;
+  font-size: 21px;
+}
+aside .primary:hover {
+  background: #195459;
+}
+@media (max-width: 980px) {
+  .room-body {
+    gap: 24px;
+  }
+  dl {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 16px;
+  }
+  .doors > div:last-child {
+    display: none;
+  }
+  .doors > div:first-child {
+    flex: 1;
+  }
+  .room-head h1,
+  .room-head p {
+    max-width: 48%;
+  }
+}
+@media (max-width: 760px) {
+  .banner .wrap,
+  .room-body {
+    grid-template-columns: 1fr;
+  }
+  .banner .wrap {
+    padding: 25px 0;
+  }
+  .doors {
+    height: 170px;
+  }
+  .room-head h1,
+  .room-head p {
+    max-width: none;
+  }
+  .room-head {
+    padding-bottom: 64px;
+  }
+  .room-body section {
+    margin: 0;
+  }
+  aside {
+    grid-row: 1;
+    margin-top: -34px;
+    padding: 18px;
+  }
+  .logo {
+    font-size: 20px;
+  }
+  .due .primary {
+    padding: 12px;
+    font-size: 14px;
+  }
+  h2 {
+    font-size: 36px;
+  }
+}

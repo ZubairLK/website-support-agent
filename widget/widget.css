@@ -1,0 +1,214 @@
+:host {
+  all: initial;
+  --ink: #171331;
+  --violet: #6241dd;
+  font:
+    15px/1.45 "DM Sans",
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+.dock {
+  position: fixed;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(23px, env(safe-area-inset-bottom));
+  z-index: 2147483645;
+  max-width: calc(100vw - 32px);
+}
+.left {
+  right: auto;
+  left: 24px;
+}
+button,
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+button {
+  appearance: none;
+  font: inherit;
+  font-weight: 650;
+  border: 0;
+  cursor: pointer;
+  background: none;
+  border-radius: 100px;
+  padding: 0;
+  color: inherit;
+}
+button:focus-visible {
+  outline: 3px solid #b492ff;
+  outline-offset: 4px;
+}
+button:hover {
+  filter: brightness(1.12);
+}
+svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+.launch,
+.line,
+.start {
+  color: #fff;
+  background: var(--ink);
+  min-height: 54px;
+  padding: 0 22px;
+  box-shadow:
+    0 6px 26px #20144535,
+    0 1px 3px #20144525,
+    inset 0 0 0 1px #ffffff30;
+  border-radius: 100px;
+}
+.launch svg,
+.line .sound svg {
+  color: #c3afff;
+  width: 27px;
+  height: 27px;
+  stroke-width: 2.4;
+}
+.launch {
+  font-size: 16px;
+  border: 2px solid #fff;
+}
+.panel,
+.caption {
+  background: #fff;
+  border: 1px solid #eeebf6;
+  border-radius: 22px;
+  box-shadow:
+    0 10px 55px #20144528,
+    0 2px 5px #20144515;
+  width: min(338px, calc(100vw - 32px));
+  padding: 22px;
+  position: relative;
+  max-height: calc(100dvh - 50px);
+  overflow: auto;
+}
+.close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  height: 32px;
+  width: 32px;
+  background: #f4f3f9;
+}
+h2 {
+  font-size: 21px;
+  margin: 0 0 15px;
+  letter-spacing: -0.6px;
+}
+p {
+  margin: 0 0 16px;
+}
+.example {
+  font-weight: 550;
+  padding: 12px 15px;
+  border-radius: 12px;
+  background: #f0ebff;
+  color: #412e85;
+}
+.example:before {
+  content: "Try saying";
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+.consent {
+  font-size: 13px;
+  color: #5a5866;
+}
+.start {
+  background: var(--violet);
+  width: 100%;
+  box-shadow: none;
+  min-height: 46px;
+}
+.line {
+  padding: 8px 9px 8px 18px;
+}
+strong {
+  font-weight: 600;
+  margin-right: 5px;
+}
+.line button {
+  width: 36px;
+  height: 36px;
+  background: #ffffff25;
+}
+.line .stop {
+  background: #df3f4a;
+}
+.caption {
+  padding: 12px 16px;
+  position: absolute;
+  bottom: 64px;
+  right: 0;
+  font-size: 14px;
+  border-radius: 15px;
+  overflow-wrap: anywhere;
+  max-height: 125px;
+  pointer-events: none;
+}
+.left .caption {
+  left: 0;
+}
+.pointer,
+.ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 2147483646;
+}
+.pointer {
+  transform-origin: 0 0;
+  filter: drop-shadow(0 2px 4px #20144560);
+}
+.pointer svg {
+  margin: -6px;
+  width: 44px;
+  height: 44px;
+  fill: var(--violet);
+  stroke: #fff;
+  stroke-width: 1.6;
+}
+.pointer span {
+  display: block;
+  width: fit-content;
+  background: var(--violet);
+  color: #fff;
+  border-radius: 3px 10px 10px;
+  padding: 2px 9px;
+  border: 1.5px solid #fff;
+  margin: -3px 0 0 23px;
+  font-weight: 750;
+  font-size: 14px;
+}
+.ring {
+  border: 3px solid var(--violet);
+  box-shadow:
+    0 0 0 2px white,
+    0 4px 16px #260d7e42;
+  border-radius: 12px;
+}
+@media (max-width: 560px) {
+  .dock {
+    right: 16px;
+    bottom: 16px;
+  }
+  .launch {
+    min-height: 49px;
+    font-size: 15px;
+    padding: 0 16px;
+  }
+}
