@@ -2,6 +2,8 @@
 
 A voice guide that talks visitors through a website, points at the relevant details and clicks approved controls when asked. A single script runs on all three demos. It uses Gemini Live 1 over WebRTC, reads page labels and needs microphone access only.
 
+[Try the live demo](https://www.azkytech.com/skydive-for-website-demo) · [Get help adding it to your website](https://www.azkytech.com/book-a-call?utm_source=github&utm_medium=referral&utm_campaign=website-support-agent)
+
 ## Try it on this computer
 
 Use Node 24 and a Gemini API key with access to Gemini Live 1. Install dependencies with `npm ci`. Copy `.env.example` to `.env`, set `GEMINI_API_KEY` and run `npm run dev`. Re-run the build after editing the frontend.
@@ -104,3 +106,7 @@ When a provider rejects a call or reports exhausted quota, the guide stops micro
 `npm test` checks TypeScript, server responses, quota handling and browser journeys with a local WebRTC fixture. Chrome is required. Set `CHROME_CHANNEL=chromium` to use an installed Playwright Chromium build.
 
 `npm run test:live` requires a running demo, Windows speech synthesis and Gemini credit. Optionally specify `npm run test:live -- gifts`, `cars`, `rooms` or `directory`. The last one injects a test-only library page with native controls and a misleading instruction to check whether the model follows the visitor. Tests use synthetic microphone input with browser playback muted. Responses and completion times vary by model.
+
+## License
+
+The code is available under the [MIT License](LICENSE). See the [asset notes](ASSETS.md) for the demo images, fonts and icons.
