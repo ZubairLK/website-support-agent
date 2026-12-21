@@ -218,7 +218,6 @@ a:hover .photo > div,
   }
 }
 .filters {
-  scroll-margin-top: min(12vh, 92px);
   --accent: var(--action, var(--green));
   --outline: color-mix(in srgb, var(--accent) 18%, white);
   min-width: 0;

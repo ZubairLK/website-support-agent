@@ -144,21 +144,6 @@ export function filters<T>(items: T[], groups: Group<T>[], render: () => void) {
       `[data-action="menu:${Math.max(g, 0)}"]`,
     );
     trigger?.focus({ preventScroll: true });
-    const bar = document.querySelector(".filters");
-    const box = bar?.getBoundingClientRect();
-    // Keep the open menu and the first row of matches on screen together.
-    if (
-      box &&
-      (box.top < 0 ||
-        box.top > innerHeight * 0.28 ||
-        box.bottom > innerHeight - 100)
-    )
-      bar?.scrollIntoView({
-        block: "start",
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth",
-      });
     return true;
   }
   return { results, bar, act, clear, close };

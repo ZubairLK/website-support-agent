@@ -108,7 +108,6 @@ h1 {
 }
 .filters {
   flex: 1;
-  scroll-margin-top: 32px;
 }
 .filters .chips {
   justify-content: flex-end;
@@ -119,7 +118,6 @@ h1 {
   }
   .filters {
     width: 100%;
-    scroll-margin-top: 92px;
   }
   .filters .chips {
     justify-content: flex-start;

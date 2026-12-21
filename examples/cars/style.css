@@ -59,7 +59,6 @@ h1 {
 }
 .filters {
   background: white;
-  scroll-margin-top: clamp(92px, 9vw, 124px);
   border-radius: 14px;
   padding: 20px;
   box-shadow: 0 2px 12px #0a1e4612;
