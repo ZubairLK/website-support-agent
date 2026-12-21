@@ -2,7 +2,11 @@
 
 A voice guide that talks visitors through a website, points at the relevant details and clicks approved controls when asked. A single script runs on all three demos. It uses Gemini Live 1 over WebRTC, reads page labels and needs microphone access only.
 
-[Try the live demo](https://www.azkytech.com/skydive-for-website-demo) · [Get help adding it to your website](https://www.azkytech.com/book-a-call?utm_source=github&utm_medium=referral&utm_campaign=website-support-agent)
+[Try the live demo](https://www.azkytech.com/skydive-for-website-demo) · [Watch the walkthrough on YouTube](https://youtu.be/sLypfv_hFys) · [Get help adding it to your website](https://www.azkytech.com/book-a-call?utm_source=github&utm_medium=referral&utm_campaign=website-support-agent)
+
+<a href="https://youtu.be/sLypfv_hFys">
+  <img src="https://i.ytimg.com/vi/sLypfv_hFys/maxresdefault.jpg" width="560" alt="Watch I Built ChatGPT Skydive for ANY Website (Open Source) on YouTube">
+</a>
 
 ## Try it on this computer
 
