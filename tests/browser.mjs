@@ -234,7 +234,7 @@ try {
   assert.ok((await invoke(p, "inspect_page")).openTabs.length >= 2);
   await click(p, /^Mileage/, "point_at");
   assert.match(
-    await second.locator("website-voice-guide").getAttribute("data-target"),
+    await second.locator("website-support-agent").getAttribute("data-target"),
     /Mileage/,
   );
   assert.equal(startCalls, calls);
@@ -242,7 +242,7 @@ try {
   await button(p, "Unmute microphone").waitFor();
   await p.reload();
   await p.waitForFunction(
-    () => !!document.querySelector("website-voice-guide"),
+    () => !!document.querySelector("website-support-agent"),
   );
   await second.waitForFunction(() => !!window.mic);
   assert.equal(

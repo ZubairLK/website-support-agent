@@ -1,4 +1,4 @@
-# Website Voice Agent
+# Website Support Agent
 
 A voice guide that talks visitors through a website, points at the relevant details and clicks approved controls when asked. A single script runs on all three demos. It uses Gemini Live 1 over WebRTC, reads page labels and needs microphone access only.
 

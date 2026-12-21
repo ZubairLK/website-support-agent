@@ -22,12 +22,12 @@ const prompts: Record<string, string> = {
 };
 const buttonText = script.dataset.label || "Ask by voice";
 function mount() {
-  if (document.querySelector("website-voice-guide")) return;
-  const host = document.createElement("website-voice-guide");
+  if (document.querySelector("website-support-agent")) return;
+  const host = document.createElement("website-support-agent");
   const root = host.attachShadow({ mode: "open" });
   root.innerHTML = `<style>${css}</style>
     <div class="ring" hidden></div><div class="pointer" hidden><span>AI</span></div>
-    <section aria-label="Voice guide" class="dock">
+    <section aria-label="Website Support Agent" class="dock">
       <button class="launch"></button>
       <div class="panel" hidden>
         <button aria-label="Close" class="close"></button>

@@ -170,7 +170,7 @@ try {
           assert.ok(names.length);
           await page.waitForFunction(
             (names) => {
-              const pointed = document.querySelector("website-voice-guide")
+              const pointed = document.querySelector("website-support-agent")
                 .dataset.target;
               return names.some((name) => pointed?.includes(name));
             },
@@ -180,7 +180,7 @@ try {
           console.log(
             "Guide pointed at",
             await page
-              .locator("website-voice-guide")
+              .locator("website-support-agent")
               .getAttribute("data-target"),
           );
         }
